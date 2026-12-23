@@ -1,0 +1,20 @@
+{
+  "name": "hossam-slidev-for-ai",
+  "interface": {
+    "displayName": "Hossam Open with Slidev for AI"
+  },
+  "plugins": [
+    {
+      "name": "slidev-for-ai",
+      "source": {
+        "source": "local",
+        "path": "./plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

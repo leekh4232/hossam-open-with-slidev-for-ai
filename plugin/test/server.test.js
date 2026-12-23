@@ -1,0 +1,99 @@
+// 실제 Slidev 로 MCP 서버를 시험함. 몇 분 걸림. 전용 Slidev 를 쓰므로 설치된 사본에서 실행함: node --test ~/.slidev-for-ai/app/plugin/test/server.test.js
+const { test, after } = require('node:test')
+const assert = require('node:assert')
+const fs = require('fs')
+const os = require('os')
+const path = require('path')
+const { spawn } = require('child_process')
+
+const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'slidev-for-ai-test-')))
+const data = process.env.TEST_DATA || path.join(tmp, 'data')   // TEST_DATA: 테마를 다시 받지 않게 할 때
+const deck = (name, text) => { const f = path.join(tmp, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); return f.normalize('NFC') }
+const a = deck('a.md', '---\ntitle: 덱 a\n---\n\n# 제목 a\n\n---\n\n# 둘째 쪽\n')
+const b = deck('b.md', '---\ntitle: 덱 b\n---\n\n# 제목 b\n')
+const c = deck('[01] 과목/c.md', '---\ntheme: seriph\ntitle: 덱 c\n---\n\n# 제목 c\n\n<Mark />\n')
+deck('[01] 과목/components/Mark.vue', '<template><b>컴포넌트 확인</b></template>')
+
+/** Claude 세션 하나 흉내 */
+function session() {
+  const child = spawn(process.execPath, [path.join(__dirname, '../server/mcp.js')], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, SLIDEV_DATA: data, SLIDEV_PORT: '3230', SLIDEV_DEFAULT_THEME: '${user_config.default_theme}' } })
+  const waiting = new Map()
+  let id = 0
+  require('readline').createInterface({ input: child.stdout }).on('line', l => { const m = JSON.parse(l); waiting.get(m.id)(m); waiting.delete(m.id) })
+  const rpc = (method, params) => new Promise(r => { waiting.set(++id, r); child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n') })
+  const call = async (name, args = {}) => { const { result } = await rpc('tools/call', { name, arguments: args }); const t = result.content[0].text; return result.isError ? { error: t } : name === 'slidev_themes' ? t : JSON.parse(t) }
+  return { rpc, call, close: () => child.exitCode !== null ? null : new Promise(r => { child.on('close', r); child.stdin.end() }) }
+}
+const up = url => fetch(url).then(r => r.ok, () => false)
+const one = session(), two = session()
+after(async () => { await one.close(); await two.close(); fs.rmSync(tmp, { recursive: true, force: true }) })
+
+test('두 플러그인의 버전이 같음', () => {
+  assert.equal(require('../.claude-plugin/plugin.json').version, require('../.codex-plugin/plugin.json').version)
+})
+
+test('도구 목록과 잘못된 입력', async () => {
+  assert.equal((await one.rpc('tools/list')).result.tools.length, 5)
+  assert.match((await one.call('slidev_open', { file: 'a.md' })).error, /절대 경로/)
+  assert.match((await one.call('slidev_open', { file: path.join(tmp, 'x.md') })).error, /파일이 없습니다/)
+  assert.match((await one.call('slidev_open', { file: deck('t.md', '---\ntheme: no-such-theme\n---\n# t\n') })).error, /내장 목록에도 없습니다/)
+})
+
+test('세션 둘이 덱 셋을 동시에 열고, 목록 · 재사용 · 중지를 함께 씀', async () => {
+  const opened = await Promise.all([one.call('slidev_open', { file: a }), two.call('slidev_open', { file: b }), one.call('slidev_open', { file: c })])
+  for (const o of opened) { assert.ok(!o.error, o.error); assert.ok(await up(o.url)) }
+  assert.equal(new Set(opened.map(o => o.port)).size, 3)
+  assert.equal((await two.call('slidev_list')).length, 3)
+  assert.equal((await two.call('slidev_open', { file: a })).port, opened[0].port)
+  assert.equal((await one.call('slidev_open', { file: a, restart: true })).port, opened[0].port)
+  assert.ok(await up(opened[0].url))
+  await two.call('slidev_stop', { file: a })
+  await new Promise(r => setTimeout(r, 1500))
+  assert.equal(await up(opened[0].url), false)
+  assert.equal((await one.call('slidev_list')).length, 2)
+})
+
+test('폴더에서 슬라이드 찾기', async () => {
+  deck('메모.md', '# 슬라이드가 아닌 글\n')
+  deck('node_modules/x/d.md', '---\ntheme: seriph\n---\n')
+  const { decks, open, partial } = await one.call('slidev_list', { folder: tmp })
+  const of = f => decks.find(d => d.file === f)
+  assert.deepEqual([of(a).deck, of(b).deck, of(c).deck, of(c).theme], [true, false, true, 'seriph'])
+  assert.equal(decks.find(d => d.file.endsWith('메모.md'.normalize('NFC'))).deck, false)
+  assert.ok(!decks.some(d => d.file.includes('node_modules')))
+  assert.equal(open.length, 2)
+  assert.equal(partial, false)
+})
+
+test('내보내기', async () => {
+  for (const [format, out] of [['html', 'c.html'], ['pdf', 'c.pdf'], ['png', 'c-png'], ['pptx', 'c.pptx'], ['md', 'c-md/c.md']]) {
+    const r = await one.call('slidev_build', { file: c, format })
+    assert.ok(!r.error, r.error)
+    assert.deepEqual(r.created, [path.join(path.dirname(c), out)])
+    assert.ok(fs.existsSync(r.created[0]))
+  }
+  assert.match(fs.readFileSync(path.join(path.dirname(c), 'c.html'), 'utf8'), /컴포넌트 확인/)
+  const r = await one.call('slidev_build', { file: a, format: 'pdf', password: '1234' })
+  assert.ok(!r.error, r.error)
+  assert.ok(fs.readFileSync(r.created[0]).includes('/Encrypt'))
+  deck('b.html', '<p>직접 만든 파일</p>')
+  assert.match((await one.call('slidev_build', { file: b, format: 'html' })).error, /덮어써도/)
+})
+
+test('자모로 나뉜 한글 폴더(macOS)에서도 HTML 을 만듦', async () => {
+  const f = path.join(tmp, '보고서'.normalize('NFD'), 'n.md')
+  fs.mkdirSync(path.dirname(f)); fs.writeFileSync(f, '---\ntitle: n\n---\n\n# 제목 n\n')
+  for (const file of process.platform === 'darwin' ? [f, f.normalize('NFC')] : [f]) {
+    const r = await one.call('slidev_build', { file, format: 'html' })
+    assert.ok(!r.error, r.error)
+    assert.ok(fs.existsSync(r.created[0]))
+  }
+})
+
+test('세션이 끝나면 그 세션이 띄운 서버만 끝남', async () => {
+  const before = await two.call('slidev_list')
+  await one.close()
+  await new Promise(r => setTimeout(r, 1500))
+  assert.deepEqual((await two.call('slidev_list')).map(p => p.file), [b])
+  assert.equal(await up(before.find(p => p.file === c).url), false)
+})

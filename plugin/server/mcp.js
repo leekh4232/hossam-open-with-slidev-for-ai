@@ -1,0 +1,36 @@
+// Claude Code · Codex 플러그인의 MCP 서버. 세션마다 하나씩 뜨고, 미리보기 서버를 직접 띄움. 도구 정의는 mcp-core.js 에 있음
+const { spawn } = require('child_process')
+const { version } = require('../.claude-plugin/plugin.json')
+const { start } = require('./mcp-core.js')
+const { diskPath, killTree, running } = require('./slidev.js')
+const preview = require('./preview.js')
+const { exportDeck } = require('./export.js')
+
+function openBrowser(url) {
+  const [cmd, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]]
+  spawn(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => {}).unref()
+}
+
+start({
+  version,
+  intro: 'Use these tools FIRST for any Slidev work (슬라이드, 발표 자료 제작 · 미리보기 · 내보내기), instead of running "slidev" or "npx slidev" in a shell. To show a preview, open the returned URL with the in-app browser tools; without them, call slidev_open with browser: true. Previews stop when the session that started them ends.',
+  browser: true,
+  resolve: diskPath,
+  list: () => preview.list().map(({ file, url, ready }) => ({ file, url, ready: Boolean(ready) })),
+  stop: preview.stop,
+  async open(file, { restart, browser }) {
+    const opened = await preview.open(file, restart)
+    if (browser) openBrowser(opened.url)
+    return opened
+  },
+  async build(file, format, options) {
+    const made = []
+    for (const f of format === 'all' ? ['html', 'pdf'] : [format]) made.push(await exportDeck(file, f, { ...options, password: f === 'pdf' ? options.password : undefined }))
+    const notIncluded = made.flatMap(m => m.notIncluded || [])
+    return { created: made.map(m => m.created), ...(notIncluded.length && { notIncluded }) }
+  },
+  close() {
+    for (const pid of running) killTree(pid)
+    preview.stopOwn()
+  },
+})

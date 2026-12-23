@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "slidev": {
+      "command": "node",
+      "args": [
+        "./server/mcp.js"
+      ],
+      "cwd": ".",
+      "tool_timeout_sec": 600,
+      "env_vars": [
+        "SLIDEV_PORT",
+        "SLIDEV_DEFAULT_THEME",
+        "SLIDEV_DATA"
+      ]
+    }
+  }
+}

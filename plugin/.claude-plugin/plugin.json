@@ -1,0 +1,47 @@
+{
+  "name": "slidev-for-ai",
+  "displayName": "Hossam Open with Slidev for AI",
+  "version": "0.1.0",
+  "description": "마크다운 슬라이드(Slidev)를 Claude Code 안에서 미리 보고 HTML · PDF · PPTX · PNG로 내보냄",
+  "author": {
+    "name": "leekh"
+  },
+  "homepage": "https://github.com/leekh4232/hossam-open-with-slidev-for-ai",
+  "repository": "https://github.com/leekh4232/hossam-open-with-slidev-for-ai",
+  "license": "MIT",
+  "keywords": [
+    "slidev",
+    "slides",
+    "presentation",
+    "markdown"
+  ],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "port": {
+      "type": "number",
+      "title": "시작 포트",
+      "description": "미리보기 서버가 쓸 첫 포트. 쓰는 중이면 다음 빈 포트를 씀",
+      "default": 3130,
+      "min": 1024,
+      "max": 65000
+    },
+    "default_theme": {
+      "type": "string",
+      "title": "기본 테마",
+      "description": "프런트매터에 theme 이 없는 덱에 쓸 내장 테마 이름(seriph 등)이나 테마 폴더의 절대 경로. 비우면 Slidev 기본 테마",
+      "default": ""
+    }
+  },
+  "mcpServers": {
+    "slidev": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/server/mcp.js"
+      ],
+      "env": {
+        "SLIDEV_PORT": "${user_config.port}",
+        "SLIDEV_DEFAULT_THEME": "${user_config.default_theme}"
+      }
+    }
+  }
+}

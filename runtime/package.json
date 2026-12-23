@@ -1,0 +1,9 @@
+{
+  "name": "slidev-for-ai-runtime",
+  "private": true,
+  "dependencies": {
+    "@slidev/cli": "53.5.2",
+    "@slidev/theme-default": "0.25.0",
+    "playwright-chromium": "1.66.1"
+  }
+}
