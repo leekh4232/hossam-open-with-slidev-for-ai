@@ -4,7 +4,7 @@
 
 html { scroll-padding-top: var(--space-xl); }
 h1, h2, h3 { font-weight: 700; word-break: keep-all; }
-p, li, td, th, dt, dd, figcaption { word-break: keep-all; }
+p, li, dt, dd, figcaption { word-break: keep-all; }
 h1 { max-width: 11ch; text-wrap: wrap; font-size: var(--text-h1); line-height: 1.1; letter-spacing: -0.04em; }
 h2 { max-width: 16ch; font-size: var(--text-h2); line-height: 1.18; letter-spacing: -0.035em; }
 h3 { font-size: var(--text-h3); line-height: 1.3; letter-spacing: -0.02em; }
@@ -62,19 +62,11 @@ figure, dl, dd { margin: 0; }
 .copy { flex-shrink: 0; min-height: 44px; padding-inline: var(--space-lg); border: 0; border-radius: var(--radius-inner); background: var(--color-on-field); color: var(--color-ink); font-weight: 600; cursor: pointer; }
 .copy:hover { background: var(--color-on-field-2); }
 .step { display: grid; gap: var(--space-sm); }
-.step ol { display: grid; gap: var(--space-xs); margin: 0; padding-inline-start: 1.5em; }
+.step ol, .step ul { display: grid; gap: var(--space-xs); margin: 0; padding-inline-start: 1.5em; }
 .install .step p { color: var(--color-on-field-2); }
 .install .step a:hover { color: var(--color-accent); }
 
-.checked { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--space-2xl); padding-block: var(--section); }
-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--text-md); line-height: 1.45; }
-th, td { text-wrap: balance; padding: var(--space-lg) var(--space-md) var(--space-lg) 0; text-align: start; border-block-end: 1px solid var(--color-rule); }
-thead th { padding-block: var(--space-md); }
-tbody th { width: 20%; font-weight: 600; }
-tbody tr:last-child > * { border-block-end: 0; }
-th:last-child, td:last-child { width: 40%; padding-inline: var(--space-lg); background: var(--color-paper-2); }
-
-.know { display: grid; gap: var(--space-2xl); padding-block-end: var(--section); }
+.cards { display: grid; gap: var(--space-2xl); padding-block-start: var(--section); }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
 .trio article { display: grid; gap: var(--space-md); align-content: start; padding: var(--space-xl); border-radius: var(--radius-card); background: var(--color-paper-2); }
 
@@ -85,7 +77,7 @@ th:last-child, td:last-child { width: 40%; padding-inline: var(--space-lg); back
 .end a:hover { text-decoration: underline; }
 
 @media (max-width: 60rem) {
-  .hero > .wrap:first-child, .ai .wrap, .install .wrap, .checked, .trio, .remove .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
+  .hero > .wrap:first-child, .ai .wrap, .install .wrap, .trio, .remove .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
   .export dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .export dl div { grid-template-columns: 9rem minmax(0, 1fr); align-items: baseline; padding-block: var(--space-sm); border-block-start-width: 1px; }
 }
@@ -97,11 +89,4 @@ th:last-child, td:last-child { width: 40%; padding-inline: var(--space-lg); back
   .stage img { border-radius: var(--radius-inner); }
   .trio article { padding: var(--space-lg); }
   .cmd { flex-direction: column; align-items: stretch; padding: var(--space-md); }
-  thead { display: none; }
-  table, tbody, tr, th, td { display: block; }
-  tbody tr { padding-block-end: var(--space-lg); }
-  tbody th { width: auto; padding: 0 0 var(--space-xs); border: 0; font-size: var(--text-lead); }
-  td, td:last-child { width: auto; padding: var(--space-sm) 0; border: 0; }
-  td:last-child { padding: var(--space-sm) var(--space-md); border-radius: var(--radius-inner); }
-  td::before { content: attr(data-l); display: block; font-size: var(--text-sm); color: var(--color-muted); }
 }
