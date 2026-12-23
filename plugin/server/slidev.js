@@ -5,7 +5,8 @@ const os = require('os')
 const { spawn, spawnSync } = require('child_process')
 
 const CATALOG = require('./themes.json')
-// 설치 프로그램(installer/setup.js)이 이 파일 옆에 쓰는 값: { modules, prefix, browsers, npm, data }. VS Code 확장이 이 코드를 함께 쓸 때는 파일이 없음
+const { alive } = require('./install-state.js')
+// 설치 프로그램(installer/setup.js)이 이 파일 옆에 쓰는 값: { modules, prefix, server, browsers, node, npm, data }. VS Code 확장이 이 코드를 함께 쓸 때는 파일이 없음
 const RUNTIME = fs.existsSync(path.join(__dirname, 'runtime.json')) ? require('./runtime.json') : null
 
 /** 사용자에게 그대로 보여 줄 오류 (스택 없이 메시지만 전달) */
@@ -14,6 +15,7 @@ class ToolError extends Error {}
 // 플러그인 설정값이 비면 "${user_config.…}" 글자가 그대로 올 수 있어 빈 값으로 봄
 const env = name => { const v = (process.env[name] || '').trim(); return v.startsWith('${') ? '' : v }
 const DATA = env('SLIDEV_DATA') || (RUNTIME ? RUNTIME.data : path.join(os.homedir(), '.slidev-for-ai', 'data'))
+const HELPERS = (RUNTIME && RUNTIME.server) || __dirname   // 따로 실행하는 스크립트의 폴더. app 은 대화 중에 새 버전으로 바뀔 수 있어 버전마다 둔 사본을 씀
 const START_PORT = Number(env('SLIDEV_PORT')) || 3130
 const DEFAULT_THEME = env('SLIDEV_DEFAULT_THEME')
 const THEMES_DIR = path.join(DATA, 'themes')
@@ -63,7 +65,7 @@ function slidevEnv(root) {
 /** Slidev 를 띄우는 node 인자. vite-cache.js 는 OWS_PORT 마다 Vite 캐시를 나누고, glob-fix.js 는 "[01] 과목" 같은 대괄호 경로에서 컴포넌트를 찾게 함 */
 function slidevArgs(pkg, file, theme) {
   const preload = ['vite-cache.js', ...(/[[\]]/.test(file + theme) ? ['glob-fix.js'] : [])]
-  return [...preload.flatMap(f => ['-r', path.join(__dirname, f)]), path.join(pkg, 'bin', 'slidev.mjs')]
+  return [...preload.flatMap(f => ['-r', path.join(HELPERS, f)]), path.join(pkg, 'bin', 'slidev.mjs')]
 }
 
 /** 디스크에 적힌 그대로의 경로. macOS 는 같은 한글 이름을 NFC · NFD 둘 다로 열어 주는데, Vite 는 디스크의 이름을 쓰므로 다르게 넘기면 HTML 을 만들지 못함 */
@@ -102,7 +104,6 @@ function causeOf(lines) {
 // MCP 서버는 Claude 세션마다 따로 뜸. 포트 · 설치 같은 공용 자원은 DATA/claims/<이름>.json 을 배타적으로 만든 쪽이 가짐
 const CLAIMS = path.join(DATA, 'claims')
 const claimFile = name => path.join(CLAIMS, `${name}.json`)
-function alive(pid) { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
 function readClaim(name) { try { return JSON.parse(fs.readFileSync(claimFile(name), 'utf8')) } catch { return null } }
 /** 이름을 차지하면 true. 주인 프로세스가 죽은 기록은 지우고 다시 시도함 */
 function claim(name, info = {}) {
@@ -158,4 +159,4 @@ async function prepareTheme(file, root) {
   return dir
 }
 
-module.exports = { CATALOG, CLAIMS, DATA, START_PORT, TOOLS_DIR, ToolError, alive, causeOf, claim, claimFile, diskPath, findRoot, findSlidev, frontmatterTheme, killTree, npmInstall, prepareTheme, readClaim, release, run, running, slidevArgs, slidevEnv }
+module.exports = { CATALOG, CLAIMS, DATA, HELPERS, RUNTIME, START_PORT, TOOLS_DIR, ToolError, alive, causeOf, claim, claimFile, diskPath, env, findRoot, findSlidev, frontmatterTheme, killTree, npmInstall, prepareTheme, readClaim, release, run, running, slidevArgs, slidevEnv }

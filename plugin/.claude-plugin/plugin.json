@@ -1,7 +1,7 @@
 {
   "name": "slidev-for-ai",
   "displayName": "Hossam Open with Slidev for AI",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "마크다운 슬라이드(Slidev)를 Claude Code 안에서 미리 보고 HTML · PDF · PPTX · PNG로 내보냄",
   "author": {
     "name": "leekh"
@@ -30,6 +30,12 @@
       "title": "기본 테마",
       "description": "프런트매터에 theme 이 없는 덱에 쓸 내장 테마 이름(seriph 등)이나 테마 폴더의 절대 경로. 비우면 Slidev 기본 테마",
       "default": ""
+    },
+    "auto_update": {
+      "type": "boolean",
+      "title": "자동 업데이트",
+      "description": "하루에 한 번 GitHub에서 새 정식 버전을 확인해 뒤에서 설치함. 끄면 확인도 하지 않음",
+      "default": true
     }
   },
   "mcpServers": {
@@ -40,7 +46,8 @@
       ],
       "env": {
         "SLIDEV_PORT": "${user_config.port}",
-        "SLIDEV_DEFAULT_THEME": "${user_config.default_theme}"
+        "SLIDEV_DEFAULT_THEME": "${user_config.default_theme}",
+        "SLIDEV_AUTO_UPDATE": "${user_config.auto_update}"
       }
     }
   }

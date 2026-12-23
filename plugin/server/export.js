@@ -19,7 +19,7 @@ async function exportDeck(file, format, { password, overwrite } = {}) {
       throw new s.ToolError(`${out} 은 Slidev 로 만든 파일이 아닙니다. 사용자에게 덮어써도 되는지 확인한 뒤 overwrite: true 로 부르세요.`)
     }
     const theme = await s.prepareTheme(file, root)
-    const lines = await s.run('HTML 을 만들지 못했습니다', process.execPath, [path.join(__dirname, 'build-html.js'), token({ entry: file, root, out, theme, slidevPath: pkg })], { cwd: root, env: s.slidevEnv(root) })
+    const lines = await s.run('HTML 을 만들지 못했습니다', process.execPath, [path.join(s.HELPERS, 'build-html.js'), token({ entry: file, root, out, theme, slidevPath: pkg })], { cwd: root, env: s.slidevEnv(root) })
     const skipped = lines.filter(l => l.startsWith('SKIPPED ')).map(l => l.slice(8))
     return { created: out, ...(skipped.length && { notIncluded: skipped }) }   // public 폴더 파일은 한 파일에 넣지 못함
   }
@@ -44,7 +44,7 @@ async function exportDeck(file, format, { password, overwrite } = {}) {
     if (tmp) {
       const dir = path.join(s.TOOLS_DIR, 'node_modules', QPDF)
       if (!fs.existsSync(path.join(dir, 'dist', 'qpdf.js'))) await s.npmInstall('PDF 비밀번호 도구(qpdf)를 내려받지 못했습니다', s.TOOLS_DIR, [`${QPDF}@${QPDF_VERSION}`])
-      await s.run('PDF 비밀번호를 걸지 못했습니다', process.execPath, [path.join(__dirname, 'encrypt.js'), token({ pkgDir: dir, input: made, output: out })], { cwd: root, env: { OWS_PDF_PASSWORD: password } })
+      await s.run('PDF 비밀번호를 걸지 못했습니다', process.execPath, [path.join(s.HELPERS, 'encrypt.js'), token({ pkgDir: dir, input: made, output: out })], { cwd: root, env: { OWS_PDF_PASSWORD: password } })
     }
   } finally {
     s.release(`export-${slot}`)

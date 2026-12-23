@@ -9,7 +9,8 @@ param([string]$Mode = 'install')
   param($Mode)
   $ErrorActionPreference = 'Stop'
   $repo = 'leekh4232/hossam-open-with-slidev-for-ai'
-  $ref = if ($env:SLIDEV_FOR_AI_REF) { $env:SLIDEV_FOR_AI_REF } else { 'main' }   # 병합하기 전의 가지를 시험할 때 씀
+  $ref = if ($env:SLIDEV_FOR_AI_REF) { $env:SLIDEV_FOR_AI_REF } else { 'main' }   # 병합하기 전의 가지를 시험할 때와, 자동 업데이트가 릴리스 태그(refs/tags/…)를 받을 때 씀
+  if ($ref -notlike 'refs/*') { $ref = "refs/heads/$ref" }
   $nodeVersion = 'v24.24.0'
   $sha = @{
     arm64 = 'e182bd1026a6811c5ef22d8380dcc0bbb78006f752ee911f830f9b418e0da22f'
@@ -62,7 +63,7 @@ param([string]$Mode = 'install')
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
     Write-Host '[1/5] 설치 파일을 받습니다.'
-    Get-File "https://codeload.github.com/$repo/zip/refs/heads/$ref" "$tmp\source.zip" '설치 파일을 받지 못했습니다.'
+    Get-File "https://codeload.github.com/$repo/zip/$ref" "$tmp\source.zip" '설치 파일을 받지 못했습니다.'
     $source = Expand-Zip "$tmp\source.zip" "$tmp\source"
 
     Write-Host '[2/5] Node.js 를 확인합니다.'

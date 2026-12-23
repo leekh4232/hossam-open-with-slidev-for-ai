@@ -11,9 +11,11 @@ Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰
 | `install.sh` · `install.ps1` | 한 줄 명령이 받는 스크립트. 저장소 사본과 Node.js만 준비함. 두 파일은 순서가 같음 |
 | `installer/find-npm.js` | 쓸 수 있는 Node.js인지 판정. 오래된 Node.js로도 실행되는 문법만 씀 |
 | `installer/setup.js` | 설치 · 업데이트 · 제거의 본체. 전용 폴더의 구조가 맨 위에 있음 |
+| `installer/update.js` | 자동 업데이트의 본체. 서버가 따로 띄우며, 새 릴리스 태그의 설치 스크립트를 실행함 |
 | `installer/apps.js` | 두 앱을 찾아 등록 · 해제하고 충돌을 찾음 |
 | `runtime/` | 전용 폴더에 설치할 Slidev · 기본 테마 · Playwright의 고정 버전과 잠금 파일 |
 | `plugin/server/` | MCP 서버. VS Code 확장도 `mcp-core.js` · `build-html.js` · `encrypt.js` · `glob-fix.js` · `vite-cache.js` · `themes.json` · `decks.js`를 함께 씀 |
+| `plugin/server/update.js` · `install-state.js` | 자동 업데이트를 띄우고 결과를 알림 · 전용 폴더의 잠금과 기록(`installer/`도 함께 씀) |
 | `plugin/server/feedback.js` · `feedback-page.js` | 「불편한 점 보내기」. 로그인과 이슈 등록 · 127.0.0.1 입력 페이지 |
 | `plugin/.claude-plugin/` · `hooks/` · `skills/` · `types/` | Claude 쪽 매니페스트, `/slidev-panel` 패널, 명령 |
 | `plugin/.codex-plugin/` · `codex/` | Codex 쪽 매니페스트, MCP 설정, 스킬 |
@@ -34,6 +36,17 @@ Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰
 - 앱 설정은 사본을 만든 뒤 고치고, 이 프로그램의 항목만 넣고 뺌. 읽을 수 없는 설정 파일은 고치지 않음
 - 다른 제품의 등록은 사용자가 동의할 때만 끊음. 물을 수 없는 실행에서는 알리기만 함
 - 윈도우의 전용 폴더도 사용자 폴더 바로 아래에 둠. AppData는 스토어(MSIX) 앱에서 다른 곳으로 이어질 수 있음
+
+## 자동 업데이트
+
+- 서버가 뜰 때 마지막 확인에서 하루가 지났으면 `installer/update.js`를 따로 띄움. 묻고 받고 설치하는 일은 모두 그 프로세스가 하고, 서버는 `update.json`만 읽음
+- 최신 정식 릴리스의 태그에 있는 `install.sh` · `install.ps1`을 `SLIDEV_FOR_AI_REF`(태그)와 `SLIDEV_FOR_AI_AUTO`(잠금을 가진 pid)를 주어 실행함. `SLIDEV_FOR_AI_AUTO`가 있으면 `setup.js`는 질문하거나 새로 등록하지 않음
+- 이전 버전의 `update.js`가 새 버전의 설치 스크립트를 부름. 두 환경 변수, `install-state.js`의 파일 이름과 모양, `setup.js`가 찍는 `[5/5]` · `- ` · `끝내지 못했습니다: `를 바꾸면 이전 버전에서 올라오지 못하거나 알림이 빠짐
+- 끄면 확인도 하지 않음. 끈 사람은 GitHub에 접속하지 않기를 바랄 수 있고, 설정의 뜻이 하나여야 설명하기 쉬움
+- Claude는 로컬 마켓의 상대 경로 플러그인을 `plugins/cache`의 사본이 아니라 `app`에서 바로 읽어 다시 등록하지 않음([Plugin loading](https://code.claude.com/docs/en/plugins/loading)). 2026-12-24에 macOS에서 실행 중인 서버의 경로로도 확인함
+- Codex는 사본의 스킬과 매니페스트를 쓰므로 `plugin add`로 바꿈. 이 명령은 꺼 둔 플러그인을 다시 켜서([manager.rs](https://github.com/openai/codex/blob/main/codex-rs/core-plugins/src/manager.rs)) 켜져 있을 때만 부름
+- Windows의 Codex는 서버를 Job Object에 넣어 대화가 끝나면 업데이트도 함께 끝날 수 있음. 이때 이전 버전이 남고 하루 뒤에 다시 시도함
+- 받은 파일은 HTTPS와 GitHub 계정만 믿음. 릴리스에 서명이나 해시가 없어 태그를 옮기면 옮긴 코드가 설치됨. 이미 공개한 태그를 옮기지 않음
 
 ## 앱만 설치한 컴퓨터에서 등록되는 근거
 
@@ -57,6 +70,7 @@ Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰
 - 전용 Node.js: 두 설치 스크립트의 버전과 SHA-256을 `https://nodejs.org/dist/<버전>/SHASUMS256.txt`의 값으로 함께 바꿈
 - Slidev를 올리면 `slidevEnv`(전역 설치 판정), `vite-cache.js`(캐시 위치), `build-html.js`(빌드 청크 이름)가 기대는 Slidev 내부 코드가 그대로인지 확인함
 - 플러그인: 두 `plugin.json`의 `version`을 같은 값으로 올리고 `CHANGELOG.md`의 `## [미배포]`를 버전과 날짜로 바꿈
+- 배포: 태그는 `v<버전>`이고 그 안의 `plugin.json` 버전과 같아야 함. 정식 릴리스로 공개하는 순간 자동 업데이트가 사용자에게 설치함
 
 ## 주의할 점
 
@@ -75,6 +89,7 @@ Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰
 
 - 병합 전 가지의 설치: 환경 변수 `SLIDEV_FOR_AI_REF`에 가지 이름을 넣고 그 가지의 `install.sh`를 실행함
 - 서버: 설치된 사본에서 `node --test ~/.slidev-for-ai/app/plugin/test/server.test.js`
+- 자동 업데이트: `node --test plugin/test/update.test.js`(macOS). 가짜 릴리스와 임시 사용자 폴더를 쓰며 인터넷에 연결하지 않음
 - 불편한 점 보내기: `node --test plugin/test/feedback.test.js`. 가짜 서버를 쓰며 GitHub에 연결하지 않음
 - 매니페스트와 패널: `claude plugin validate plugin`, `claude plugin test plugin`
 

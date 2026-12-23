@@ -1,6 +1,6 @@
 // Hossam Open with Slidev 의 MCP 서버 공통부 (stdio, 의존성 없음). 통신과 도구 정의는 여기 한 곳에만 둠
 // 쓰는 곳: server/mcp.js (Claude Code · Codex 플러그인, 미리보기 서버를 직접 띄움), VS Code 확장 저장소의 mcp.js (열린 창에 미리보기를 맡김)
-// host = { version, intro, browser, resolve(경로), list(), open(파일, 옵션), stop(파일), build(파일, 형식, 옵션), feedback(), close() }. feedback 이 없으면 slidev_feedback 도구를 내놓지 않음. 결과에 error 가 있으면 실패로 알림
+// host = { version, intro, browser, resolve(경로), list(), open(파일, 옵션), stop(파일), build(파일, 형식, 옵션), feedback(), notice(), about(), close() }. feedback 이 없으면 slidev_feedback 도구를 내놓지 않음. notice(도구 결과에 덧붙일 알림)와 about(slidev_list 에 넣을 버전 정보)은 없어도 됨. 결과에 error 가 있으면 실패로 알림
 const path = require('path')
 const fs = require('fs')
 const CATALOG = require('./themes.json')
@@ -51,7 +51,7 @@ async function call(host, name, args) {
     const open = await host.list()
     if (args.folder === undefined) return open
     const folder = host.resolve(args.folder)
-    return { folder, open, ...findDecks(folder) }
+    return { folder, open, ...findDecks(folder), ...(host.about && { plugin: host.about() }) }
   }
   const deck = deckPath(host, args.file)
   if (name === 'slidev_stop') return host.stop(deck)
@@ -72,7 +72,8 @@ async function handle(host, tools, { method, params = {} }) {
   let result
   try { result = await call(host, params.name, params.arguments || {}) } catch (e) { result = { error: e instanceof ToolError ? e.message : String(e.stack || e) } }
   if (result.error) return { content: [{ type: 'text', text: result.error }], isError: true }
-  return { content: [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result, null, 2) }] }
+  const notice = host.notice && host.notice()
+  return { content: [typeof result === 'string' ? result : JSON.stringify(result, null, 2), ...(notice ? [notice] : [])].map(text => ({ type: 'text', text })) }
 }
 
 function start(host) {

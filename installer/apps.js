@@ -118,7 +118,7 @@ function findCodex() {
   }
   return codexBin
 }
-const codexPlugins = () => { try { return JSON.parse(run(findCodex(), ['plugin', 'list', '--json']).out).installed.map(p => p.pluginId) } catch { return [] } }
+const codexPlugins = () => { try { return JSON.parse(run(findCodex(), ['plugin', 'list', '--json']).out).installed } catch { return [] } }
 
 const chatgpt = {
   name: 'ChatGPT',
@@ -129,6 +129,14 @@ const chatgpt = {
     if (!bin) throw new Error(WIN ? 'ChatGPT 앱을 한 번 연 뒤 설치 명령을 다시 실행하세요.' : 'ChatGPT 앱을 최신 버전으로 업데이트한 뒤 설치 명령을 다시 실행하세요.')
     must(run(bin, ['plugin', 'marketplace', 'add', dir]))
     must(run(bin, ['plugin', 'add', ID]))
+  },
+  /** Codex 가 복사해 둔 스킬과 매니페스트를 지금 app 의 것으로 바꿈. 사본이 맞거나 등록한 적이 없으면 true
+   *  plugin add 는 꺼 둔 플러그인을 다시 켜므로 켜져 있을 때만 부름 */
+  refresh() {
+    if (!read(codexConfig).includes(MARKET)) return true
+    if (!codexPlugins().some(p => p.pluginId === ID && p.enabled)) return false
+    must(run(findCodex(), ['plugin', 'add', ID]))
+    return true
   },
   unregister() {
     if (!read(codexConfig).includes(MARKET)) return
@@ -144,7 +152,7 @@ const chatgpt = {
     const cli = (...args) => () => must(run(findCodex(), args))
     return [
       ...MCP_NAMES.filter(n => run(findCodex(), ['mcp', 'get', n]).ok).map(n => mcpConflict(n, cli('mcp', 'remove', n))),
-      ...(codexPlugins().includes(OLD_CODEX_PLUGIN) ? [{ label: '이전 플러그인(Hossam Open with Slidev for Codex)', effect: '플러그인을 지웁니다. 다시 쓰려면 새로 설치해야 합니다.', cut: cli('plugin', 'remove', OLD_CODEX_PLUGIN) }] : []),
+      ...(codexPlugins().some(p => p.pluginId === OLD_CODEX_PLUGIN) ? [{ label: '이전 플러그인(Hossam Open with Slidev for Codex)', effect: '플러그인을 지웁니다. 다시 쓰려면 새로 설치해야 합니다.', cut: cli('plugin', 'remove', OLD_CODEX_PLUGIN) }] : []),
     ]
   },
 }

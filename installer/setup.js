@@ -9,15 +9,15 @@
 //   browsers/   내보내기에 쓰는 Chromium
 //   data/       플러그인이 쓰는 내장 테마 · 포트 기록 · 로그
 //   backups/    앱 설정을 고치기 전의 사본
+//   그 밖의 잠금과 업데이트 기록은 plugin/server/install-state.js 에 있음
 const path = require('path')
 const fs = require('fs')
-const os = require('os')
 const { spawnSync } = require('child_process')
 const { claude, chatgpt } = require('./apps.js')
+const { APP, DAY, ROOT, liveSessions, lock, lockOwner, newer, readJson, unlock, versionOf } = require('../plugin/server/install-state.js')
 
 const WIN = process.platform === 'win32'
-const ROOT = path.join(os.homedir(), '.slidev-for-ai')
-const APP = path.join(ROOT, 'app')
+const AUTO = Number(process.env.SLIDEV_FOR_AI_AUTO)   // 자동 업데이트(update.js)가 불렀으면 잠금을 가진 그 프로세스의 pid
 const RELEASES = path.join(ROOT, 'releases')
 const BROWSERS = path.join(ROOT, 'browsers')
 const NPM_CACHE = path.join(ROOT, 'npm-cache')
@@ -37,6 +37,8 @@ function installRelease(source, { node, npm }) {
   const modules = path.join(lib, 'node_modules')
   try {
     fs.mkdirSync(lib, { recursive: true })
+    // 이 버전의 서버가 띄우는 보조 스크립트. app 이 새 버전으로 바뀐 뒤에도 열려 있던 대화가 제 버전의 것을 쓰게 함
+    fs.cpSync(path.join(source, 'plugin', 'server'), path.join(release, 'server'), { recursive: true })
     for (const f of ['package.json', 'package-lock.json']) fs.copyFileSync(path.join(source, 'runtime', f), path.join(lib, f))
     console.log('[3/5] Slidev와 기본 테마를 설치합니다. 몇 분 걸릴 수 있습니다.')
     step(node, [npm, 'ci', '--ignore-scripts', '--no-audit', '--no-fund', '--cache', NPM_CACHE], { cwd: lib }, 'Slidev를 설치하지 못했습니다. 인터넷 연결과 디스크 공간을 확인하세요.')
@@ -46,7 +48,7 @@ function installRelease(source, { node, npm }) {
     remove(release)
     throw e
   } finally { remove(NPM_CACHE) }
-  return { release, runtime: { node, npm, modules, prefix: WIN ? lib : release, browsers: BROWSERS, data: path.join(ROOT, 'data') } }
+  return { release, runtime: { node, npm, modules, prefix: WIN ? lib : release, server: path.join(release, 'server'), browsers: BROWSERS, data: path.join(ROOT, 'data') } }
 }
 
 /** 플러그인을 이 컴퓨터의 Node.js 경로로 고쳐 app 자리에 끼움. 실패하면 이전 app 을 되돌림 */
@@ -76,14 +78,26 @@ function installApp(source, runtime) {
   fs.writeFileSync(path.join(ROOT, 'node-path'), runtime.node)
 }
 
-/** 지금 것과 바로 전 것만 남김. 열려 있는 앱이 이전 버전을 쓰고 있을 수 있음 */
-function cleanUp(runtimes) {
-  const keep = dir => name => runtimes.some(r => [r.modules, r.node].some(p => p.startsWith(path.join(dir, name) + path.sep)))
-  for (const dir of [RELEASES, path.join(ROOT, 'node')]) {
+/** 지금 것과 바로 전 것, 열려 있는 대화가 쓰는 것만 남김. 0.2.0 이하의 서버는 쓰는 것을 적지 않으므로 바로 전 것은 늘 남김 */
+function cleanUp(runtimes, { nodes = true } = {}) {
+  const used = [...runtimes, ...liveSessions()]
+  const keep = dir => name => used.some(r => [r.modules, r.node].some(p => p.startsWith(path.join(dir, name) + path.sep)))
+  for (const dir of [RELEASES, ...(nodes ? [path.join(ROOT, 'node')] : [])]) {
     if (!fs.existsSync(dir)) continue
     for (const name of fs.readdirSync(dir).filter(n => !keep(dir)(n))) try { remove(path.join(dir, name)) } catch { /* 윈도우에서 쓰는 중. 다음 설치 때 지움 */ }
   }
   try { remove(`${APP}.old`) } catch { /* 위와 같음 */ }
+  // 중간에 꺼진 설치가 남긴 임시 폴더. 하루가 안 된 것은 다른 설치가 쓰고 있을 수 있음
+  for (const dir of fs.readdirSync(ROOT).filter(n => n.startsWith('tmp.')).map(n => path.join(ROOT, n))) {
+    try { if (Date.now() - fs.statSync(dir).mtimeMs > DAY) remove(dir) } catch { /* 위와 같음 */ }
+  }
+}
+
+async function waitForLock() {
+  for (let told = false; !lock(); told = true) {
+    if (!told) console.log('자동 업데이트나 다른 설치가 진행 중입니다. 끝날 때까지 기다립니다.')
+    await new Promise(r => setTimeout(r, 2000))
+  }
 }
 
 /** 예 · 아니요. 답할 사람이 없으면 null */
@@ -102,19 +116,39 @@ function backUp() {
   return dir
 }
 
+/** 자동 업데이트의 앱 쪽 마무리. 이미 켜져 있는 등록만 새 버전에 맞추고, 새로 등록하거나 다른 제품의 등록을 끊지 않음
+ *  Claude 는 로컬 마켓의 플러그인을 app 에서 바로 읽으므로 할 일이 없음 */
+function refreshApps(runtimes) {
+  let current = false
+  try { current = chatgpt.refresh() } catch (e) { console.log(`- ChatGPT에 새 버전을 알리지 못했습니다. ChatGPT 앱을 끝내고 설치 명령을 다시 실행하세요. (${e.message})`) }
+  cleanUp(runtimes, { nodes: current })   // 갱신하지 않은 사본에는 이전 전용 Node.js 의 경로가 적혀 있을 수 있음
+}
+
 async function install(nodeFile) {
   const source = path.dirname(__dirname)
-  let previous = null
-  try { previous = JSON.parse(fs.readFileSync(runtimeFile(APP), 'utf8')) } catch { /* 처음 설치 */ }
+  if (!AUTO) {
+    await waitForLock()
+    process.on('exit', unlock)
+  } else if (!newer(versionOf(source), versionOf(APP))) throw new Error('설치된 것보다 높은 버전이 아닙니다.')
+  const previous = readJson(runtimeFile(APP))   // 처음 설치면 null
   const { release, runtime } = installRelease(source, JSON.parse(fs.readFileSync(nodeFile, 'utf8')))
-  try { installApp(source, runtime) } catch (e) { remove(release); throw e }
+  try {
+    if (AUTO && lockOwner() !== AUTO) throw new Error('다른 설치가 시작돼 멈췄습니다.')
+    installApp(source, runtime)
+  } catch (e) { remove(release); throw e }
 
   console.log('[5/5] 앱에 등록합니다.')
   const backup = backUp()
+  const runtimes = [runtime, previous].filter(Boolean)
+  if (AUTO) return refreshApps(runtimes)
   const done = [], notes = []
   for (const app of [claude, chatgpt]) {
     if (!app.installed()) { notes.push(`${app.name} 앱이 없어 건너뛰었습니다. 앱을 설치한 뒤 같은 명령을 다시 실행하면 등록됩니다.`); continue }
-    try { app.register(APP); done.push(app.name) } catch (e) { notes.push(`${app.name}에 등록하지 못했습니다. ${e.message}`); continue }
+    try { app.register(APP); done.push(app) } catch (e) { notes.push(`${app.name}에 등록하지 못했습니다. ${e.message}`) }
+  }
+  cleanUp(runtimes)
+  unlock()   // 아래 질문에 답하지 않고 두어도 다른 설치를 막지 않게
+  for (const app of done) {
     for (const c of app.conflicts()) {
       console.log(`\n${app.name}에 같은 일을 하는 ${c.label}이 이미 있습니다. 함께 두면 같은 도구가 두 벌 보여 AI가 엉뚱한 쪽을 부를 수 있습니다.`)
       const yes = await ask(`${c.label}을 끊을까요? ${c.effect}`)
@@ -122,15 +156,15 @@ async function install(nodeFile) {
       try { c.cut(); console.log('끊었습니다.') } catch (e) { notes.push(`${app.name}의 ${c.label}을 끊지 못했습니다. ${e.message}`) }
     }
   }
-  cleanUp([runtime, previous].filter(Boolean))
 
   console.log(`\n설치했습니다: ${ROOT}`)
   console.log(`앱 설정의 이전 사본: ${backup}`)
   for (const n of notes) console.log(`- ${n}`)
-  if (done.length) console.log(`\n${done.join('와 ')} 앱을 완전히 끝냈다가 다시 열고, 새 대화에서 이렇게 말해 보세요: "세 쪽짜리 슬라이드를 만들어서 열어 줘"`)
+  if (done.length) console.log(`\n${done.map(a => a.name).join('와 ')} 앱을 완전히 끝냈다가 다시 열고, 새 대화에서 이렇게 말해 보세요: "세 쪽짜리 슬라이드를 만들어서 열어 줘"`)
 }
 
-function uninstall() {
+async function uninstall() {
+  await waitForLock()   // 풀지 않음. 부른 스크립트가 폴더를 지울 때 함께 없어짐
   backUp()
   for (const app of [claude, chatgpt]) {
     try { app.unregister() } catch (e) { console.log(`- ${app.name}: ${e.message}`) }

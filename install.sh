@@ -6,7 +6,8 @@
 set -eu
 
 REPO=leekh4232/hossam-open-with-slidev-for-ai
-REF=${SLIDEV_FOR_AI_REF:-main}   # 병합하기 전의 가지를 시험할 때 씀
+REF=${SLIDEV_FOR_AI_REF:-main}   # 병합하기 전의 가지를 시험할 때와, 자동 업데이트가 릴리스 태그(refs/tags/…)를 받을 때 씀
+case $REF in refs/*) ;; *) REF=refs/heads/$REF ;; esac
 NODE_VERSION=v24.24.0
 SHA_ARM64=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
 SHA_X64=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272
@@ -38,7 +39,7 @@ install() {
   trap 'exit 1' INT TERM HUP
 
   echo '[1/5] 설치 파일을 받습니다.'
-  curl -fsSL --retry 3 "https://codeload.github.com/$REPO/tar.gz/refs/heads/$REF" -o "$TMP/source.tgz" || fail '설치 파일을 받지 못했습니다. 인터넷 연결을 확인하세요.'
+  curl -fsSL --retry 3 "https://codeload.github.com/$REPO/tar.gz/$REF" -o "$TMP/source.tgz" || fail '설치 파일을 받지 못했습니다. 인터넷 연결을 확인하세요.'
   mkdir "$TMP/source"
   tar -xzf "$TMP/source.tgz" -C "$TMP/source" --strip-components 1 || fail '받은 설치 파일을 풀지 못했습니다.'
 
