@@ -5,11 +5,18 @@ const { start } = require('./mcp-core.js')
 const { diskPath, killTree, running } = require('./slidev.js')
 const preview = require('./preview.js')
 const { exportDeck } = require('./export.js')
+const { FeedbackPage } = require('./feedback-page.js')
 
+/** 기본 브라우저에 띄움. 여는 명령이 실패하면 false */
 function openBrowser(url) {
   const [cmd, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]]
-  spawn(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => {}).unref()
+  return new Promise(resolve => {
+    spawn(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => resolve(false)).on('exit', code => resolve(code === 0)).unref()
+    setTimeout(resolve, 5000, true).unref()   // 브라우저가 닫힐 때까지 끝나지 않는 명령도 있음
+  })
 }
+
+const feedback = new FeedbackPage({ version, openBrowser })
 
 start({
   version,
@@ -29,7 +36,9 @@ start({
     const notIncluded = made.flatMap(m => m.notIncluded || [])
     return { created: made.map(m => m.created), ...(notIncluded.length && { notIncluded }) }
   },
+  feedback: () => feedback.open(),
   close() {
+    feedback.shut()
     for (const pid of running) killTree(pid)
     preview.stopOwn()
   },

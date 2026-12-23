@@ -1,6 +1,6 @@
 // Hossam Open with Slidev 의 MCP 서버 공통부 (stdio, 의존성 없음). 통신과 도구 정의는 여기 한 곳에만 둠
 // 쓰는 곳: server/mcp.js (Claude Code · Codex 플러그인, 미리보기 서버를 직접 띄움), VS Code 확장 저장소의 mcp.js (열린 창에 미리보기를 맡김)
-// host = { version, intro, browser, resolve(경로), list(), open(파일, 옵션), stop(파일), build(파일, 형식, 옵션), close() }. 결과에 error 가 있으면 실패로 알림
+// host = { version, intro, browser, resolve(경로), list(), open(파일, 옵션), stop(파일), build(파일, 형식, 옵션), feedback(), close() }. feedback 이 없으면 slidev_feedback 도구를 내놓지 않음. 결과에 error 가 있으면 실패로 알림
 const path = require('path')
 const fs = require('fs')
 const CATALOG = require('./themes.json')
@@ -32,6 +32,7 @@ const toolsOf = host => [
     overwrite: { type: 'boolean', description: 'Replace existing output that Slidev did not create. Only after the user agreed.' },
   }, ['file', 'format']),
   tool('slidev_themes', 'List the built-in Slidev themes usable by name in the frontmatter ("theme: seriph"). They are downloaded on first use. A theme folder also works by path ("theme: ./my-theme").', {}, [], true),
+  ...(host.feedback ? [tool('slidev_feedback', "Open the feedback page (불편한 점 보내기) in the user's default browser. The user writes the title and text there and presses send, which files a public GitHub issue about this plugin. Call only when the user asks to send feedback or report a problem with this plugin. Never write or send it for the user.")] : []),
 ]
 
 function deckPath(host, value) {
@@ -43,6 +44,7 @@ function deckPath(host, value) {
 let building = Promise.resolve()   // 내보내기는 하나씩: 함께 돌리면 Vite 캐시가 겹치고 Chromium 이 메모리를 많이 씀
 async function call(host, name, args) {
   if (name === 'slidev_themes') return CATALOG.map(t => `${t.id} — ${t.description}`).join('\n')
+  if (name === 'slidev_feedback') return host.feedback()
   if (name === 'slidev_list') {
     if (args.folder !== undefined && (typeof args.folder !== 'string' || !path.isAbsolute(args.folder))) throw new ToolError(`folder 는 절대 경로여야 합니다: ${args.folder}`)
     if (args.folder !== undefined && !fs.existsSync(args.folder)) throw new ToolError(`폴더가 없습니다: ${args.folder}`)

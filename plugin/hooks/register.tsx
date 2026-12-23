@@ -71,6 +71,12 @@ const exportTo = ($: EngineInterface, file: string, format: string, overwrite = 
     }
   })
 
+async function feedback($: EngineInterface) {
+  let note = '기본 브라우저에 「불편한 점 보내기」 페이지를 열었습니다.'
+  try { await call($, 'slidev_feedback', {}) } catch (e) { note = messageOf(e) }
+  await set($, { note })
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: COMMAND, description: '슬라이드 패널 열기: md 파일마다 열기 · 내보내기 · 중지 버튼' })
@@ -141,6 +147,7 @@ export const register: Register = on => {
           </Box>
         )}
         {v.note !== '' && <Text>{v.note}</Text>}
+        <Box><Button key="feedback" onPress={() => void feedback($)}>불편한 점 보내기</Button></Box>
       </Box>
     )
   })
