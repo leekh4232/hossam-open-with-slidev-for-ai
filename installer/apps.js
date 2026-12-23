@@ -23,6 +23,8 @@ function run(bin, args) {
 }
 /** 실제로 실행되는 첫 후보. 없으면 null */
 const firstWorking = bins => bins.find(b => run(b, ['--version']).ok) || null
+/** 앱이 플러그인을 복사해 둔 폴더. 등록을 지워도 남음 */
+const removeCache = dir => fs.rmSync(path.join(dir, 'plugins', 'cache', MARKET), { recursive: true, force: true })
 const must = r => { if (!r.ok) throw new Error(r.why) }
 
 // VS Code 확장이 등록하는 이름과, 0.15 이하에서 쓰던 옛 이름
@@ -79,6 +81,7 @@ const claude = {
   unregister() {
     const bin = findClaude()
     if (bin) run(bin, ['plugin', 'marketplace', 'remove', MARKET])   // 이 마켓에서 설치한 플러그인도 함께 지워짐
+    removeCache(claudeDir)
     if (!read(claudeSettings).includes(MARKET)) return
     editClaudeSettings(s => {
       if (s.extraKnownMarketplaces) delete s.extraKnownMarketplaces[MARKET]
@@ -135,6 +138,7 @@ const chatgpt = {
       run(bin, ['plugin', 'marketplace', 'remove', MARKET])
     }
     if (read(codexConfig).includes(MARKET)) throw new Error(`등록을 지우지 못했습니다. ${codexConfig} 에서 이름에 ${MARKET} 이 든 항목을 지우세요.`)
+    removeCache(path.dirname(codexConfig))
   },
   conflicts() {
     const cli = (...args) => () => must(run(findCodex(), args))

@@ -78,7 +78,7 @@ Windows:
 
 ## 컴퓨터에서 바뀌는 것
 
-설치한 것은 모두 사용자 폴더의 `.slidev-for-ai` 한 곳에 들어갑니다. 이미 있는 Node.js, 전역 npm 패키지, PATH는 바꾸지 않습니다.
+설치한 것은 모두 사용자 폴더의 `.slidev-for-ai` 한 곳에 들어가고 1GB쯤 차지합니다. 업데이트하면 바로 전 버전을 남겨 두어 1.5GB쯤 됩니다. 이미 있는 Node.js, 전역 npm 패키지, PATH는 바꾸지 않습니다.
 
 | 항목 | 내용 |
 |:--|:--|
@@ -87,6 +87,8 @@ Windows:
 | 브라우저 | PDF · PPTX · PNG 내보내기에 쓰는 Chromium |
 | Claude 설정 | `~/.claude/settings.json`에 플러그인 항목 두 개를 넣습니다 |
 | ChatGPT 설정 | `~/.codex/config.toml`에 플러그인 항목을 넣습니다 |
+
+Slidev는 슬라이드가 든 폴더에 작은 작업 폴더 `node_modules/.slidev`를 만듭니다. 지워도 되며, 다음에 열 때 다시 생깁니다.
 
 앱 설정을 고치기 전의 사본은 `.slidev-for-ai/backups`에 둡니다. 설정에 든 개인 정보도 함께 복사되므로 이 폴더를 다른 사람에게 보내지 마세요.
 
