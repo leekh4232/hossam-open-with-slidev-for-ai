@@ -17,6 +17,7 @@ Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰
 | `plugin/.claude-plugin/` · `hooks/` · `skills/` · `types/` | Claude 쪽 매니페스트, `/slidev-panel` 패널, 명령 |
 | `plugin/.codex-plugin/` · `codex/` | Codex 쪽 매니페스트, MCP 설정, 스킬 |
 | `.claude-plugin/marketplace.json` · `.agents/plugins/marketplace.json` | 플러그인 목록(마켓) |
+| `docs/` | 소개 페이지(GitHub Pages). 명령 · 용량 · 확인 범위는 README와 함께 고침 |
 
 ## 이름
 

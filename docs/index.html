@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hossam Open with Slidev for AI: Claude와 ChatGPT 앱에서 말로 만드는 슬라이드</title>
+<meta name="description" content="Claude 데스크톱과 ChatGPT 데스크톱 앱에서 말로 요청하면 마크다운 슬라이드를 Slidev로 띄우고 HTML · PDF · PPTX · PNG로 저장합니다. 명령 한 줄로 설치합니다.">
+<meta property="og:title" content="Hossam Open with Slidev for AI">
+<meta property="og:description" content="Claude 데스크톱과 ChatGPT 데스크톱 앱에서 말로 요청하면 마크다운 슬라이드를 Slidev로 띄우고 HTML · PDF · PPTX · PNG로 저장합니다. 명령 한 줄로 설치합니다.">
+<meta property="og:url" content="https://leekh4232.github.io/hossam-open-with-slidev-for-ai/">
+<meta property="og:image" content="https://leekh4232.github.io/hossam-open-with-slidev-for-ai/img/plan.webp">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://leekh4232.github.io/hossam-open-with-slidev-for-ai/">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="#main">Hossam Open with Slidev for AI</a>
+    <nav aria-label="페이지 안">
+      <a href="#ai">말로 쓰기</a>
+      <a href="#checked">확인한 범위</a>
+      <a href="#know">알아 둘 점</a>
+      <a href="#remove">제거</a>
+      <a href="#install">설치</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <h1>말로 만들고 말로 여는 슬라이드</h1>
+      <div class="intro">
+        <p>Claude 데스크톱과 ChatGPT 데스크톱 앱에서 “슬라이드 만들어 줘”라고 말하면, 마크다운 슬라이드를 Slidev로 띄우고 파일로 저장해 줍니다. VS Code나 옵시디언이 없어도 됩니다.</p>
+        <div class="actions">
+          <a class="btn" href="#install">설치하기</a>
+          <a class="more" href="https://github.com/leekh4232/hossam-open-with-slidev-for-ai">GitHub에서 보기</a>
+        </div>
+      </div>
+    </div>
+    <div class="stage">
+      <figure><img src="img/plan.webp" width="1400" height="789" alt="dracula 테마로 만든 텀블러 구독 기획안 슬라이드"><figcaption>dracula 테마의 기획안</figcaption></figure>
+      <figure><img src="img/bricks.webp" width="1400" height="789" alt="bricks 테마로 만든 월간 매출 보고 슬라이드"><figcaption>bricks 테마의 매출 보고</figcaption></figure>
+      <figure><img src="img/team.webp" width="1400" height="789" alt="nord 테마로 만든 조별 과제 발표 슬라이드"><figcaption>nord 테마의 조별 과제 발표</figcaption></figure>
+    </div>
+    <div class="wrap">
+      <p class="source">같은 시리즈인 <a href="https://open-with-slidev.hossam.kr/">VS Code용 제품</a>의 소개 페이지에 실린 예시 슬라이드입니다. 이 제품의 앱 화면이 아니며, 세 테마는 이 제품에서도 이름만 적어 쓸 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section class="ai" id="ai">
+    <div class="wrap">
+      <div class="say">
+        <h2>말로 시키는 예</h2>
+        <p>AI가 필요한 도구를 골라 씁니다. md 파일을 고치면 열어 둔 화면에 바로 반영됩니다.</p>
+        <p>Claude에서는 <code>/slidev-panel</code>을 입력해 옆 패널의 버튼으로도 열고, 끄고, 내보낼 수 있습니다.</p>
+      </div>
+      <ul class="asks">
+        <li>“세 쪽짜리 슬라이드를 만들어서 열어 줘”</li>
+        <li>“lecture.md 슬라이드로 열어 줘”</li>
+        <li>“띄워 둔 슬라이드 목록 보여 줘”</li>
+        <li>“이 덱을 PDF로 내보내 줘. 비밀번호는 1234로”</li>
+        <li>“미리보기 꺼 줘”</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="export wrap" id="export">
+    <h2>덱 옆에 저장하는 다섯 형식</h2>
+    <dl>
+      <div><dt>HTML</dt><dd>파일 하나로 열기</dd></div>
+      <div><dt>PDF</dt><dd>비밀번호 설정 가능</dd></div>
+      <div><dt>PPTX</dt><dd>PowerPoint로 열기</dd></div>
+      <div><dt>PNG</dt><dd>쪽마다 이미지 한 장</dd></div>
+      <div><dt>MD</dt><dd>이미지가 든 마크다운</dd></div>
+    </dl>
+  </section>
+
+  <section class="install" id="install">
+    <div class="wrap">
+      <div class="say">
+        <h2>명령 한 줄 설치</h2>
+        <p>Claude 데스크톱이나 ChatGPT 데스크톱 앱을 먼저 설치합니다. 둘 가운데 하나만 있어도 됩니다.</p>
+        <p>Node.js나 Git을 미리 설치할 필요가 없고, 관리자 암호도 묻지 않습니다.</p>
+      </div>
+      <div class="how">
+        <div class="step">
+          <h3>macOS</h3>
+          <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/main/install.sh | sh</code><button type="button" class="copy">복사</button></div>
+          <p>「터미널」 앱을 열고 붙여 넣은 뒤 Enter를 누릅니다. macOS 13.5 이상이 필요합니다.</p>
+        </div>
+        <div class="step">
+          <h3>Windows</h3>
+          <div class="cmd"><code>irm https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/main/install.ps1 | iex</code><button type="button" class="copy">복사</button></div>
+          <p>시작 메뉴에서 「PowerShell」을 열고 붙여 넣은 뒤 Enter를 누릅니다. 관리자 권한은 필요 없습니다.</p>
+          <p><strong>Windows에서는 앱 등록을 아직 확인하지 못했습니다.</strong> 앱에 슬라이드 도구가 보이지 않으면 <a href="https://github.com/leekh4232/hossam-open-with-slidev-for-ai/issues">이슈</a>로 알려 주세요.</p>
+        </div>
+        <div class="step">
+          <h3>설치 뒤 할 일</h3>
+          <ol>
+            <li>Claude와 ChatGPT 앱의 완전 종료 후 재실행</li>
+            <li>Claude는 「Code」 탭, ChatGPT는 Codex에서 새 로컬 대화 시작</li>
+            <li>“세 쪽짜리 슬라이드를 만들어서 열어 줘”라고 요청</li>
+          </ol>
+          <p>이 컴퓨터에서 실행하는 로컬 대화에서만 동작합니다. 클라우드 대화에서는 쓸 수 없습니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="checked wrap" id="checked">
+    <div class="say">
+      <h2>직접 확인한 범위</h2>
+      <p>macOS에서는 실제 앱으로 슬라이드를 만들어 저장까지 해 봤습니다. Windows는 앱 등록이 아직 남아 있습니다.</p>
+    </div>
+    <table>
+      <thead><tr><th scope="col">운영체제</th><th scope="col">확인한 것</th><th scope="col">확인하지 못한 것</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">macOS</th><td data-l="확인한 것">설치와 제거, Claude와 ChatGPT 앱에서 미리보기와 HTML · PDF 저장</td><td data-l="확인하지 못한 것">앱에서 PPTX · PNG · MD 저장</td></tr>
+        <tr><th scope="row">Windows</th><td data-l="확인한 것">설치와 제거</td><td data-l="확인하지 못한 것">Claude와 ChatGPT 앱 등록, 앱에서 미리보기와 저장</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="know wrap" id="know">
+    <h2>설치 전에 알아 둘 점</h2>
+    <div class="trio">
+      <article>
+        <h3>1GB쯤의 저장 공간</h3>
+        <p>업데이트하면 바로 전 버전을 남겨 두어 1.5GB쯤 됩니다.</p>
+        <p>설치한 것은 모두 사용자 폴더의 <code>.slidev-for-ai</code>에 들어갑니다. 이미 있는 Node.js와 PATH는 바꾸지 않습니다.</p>
+      </article>
+      <article>
+        <h3>두 벌로 보이는 도구</h3>
+        <p>예전 플러그인(Hossam Open with Slidev for Claude · Codex)이나 VS Code 확장의 AI 연결을 함께 두면 같은 도구가 두 벌 보입니다.</p>
+        <p>설치 프로그램이 이를 찾으면 끊을지 묻고, 동의할 때만 끊습니다.</p>
+      </article>
+      <article>
+        <h3>명령 재실행으로 업데이트</h3>
+        <p>설치 명령을 다시 실행하면 새 버전으로 바뀝니다. 중간에 실패해도 이전 버전을 계속 쓸 수 있습니다.</p>
+        <p>앱을 나중에 설치했을 때도 다시 실행하면 그 앱에 등록됩니다.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="remove" id="remove">
+    <div class="wrap">
+      <div class="say">
+        <h2>명령 한 줄 제거</h2>
+        <p>Claude와 ChatGPT 앱을 끝낸 뒤 실행합니다.</p>
+        <p>전용 폴더와 이 프로그램이 앱에 넣은 등록만 지웁니다. 직접 만든 md 파일과 내보낸 결과물은 그대로 둡니다.</p>
+      </div>
+      <div class="how">
+        <div class="step">
+          <h3>macOS</h3>
+          <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/main/install.sh | sh -s -- uninstall</code><button type="button" class="copy">복사</button></div>
+        </div>
+        <div class="step">
+          <h3>Windows</h3>
+          <div class="cmd"><code>&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/main/install.ps1))) uninstall</code><button type="button" class="copy">복사</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="end">
+  <div class="wrap">
+    <p>개인이 만든 MIT 라이선스 프로그램이며 Anthropic, OpenAI, Slidev의 공식 제품이 아닙니다. 슬라이드 속 내용과 수치는 예시입니다.</p>
+    <nav aria-label="바깥 링크">
+      <a href="https://github.com/leekh4232/hossam-open-with-slidev-for-ai">GitHub</a>
+      <a href="https://open-with-slidev.hossam.kr/">VS Code용 제품</a>
+      <a href="https://sli.dev">Slidev</a>
+    </nav>
+  </div>
+</footer>
+<p class="visually-hidden" role="status" id="status"></p>
+<script src="script.js"></script>
+</body>
+</html>
