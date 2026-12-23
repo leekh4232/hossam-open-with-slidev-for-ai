@@ -1,0 +1,14 @@
+:root {
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --section: clamp(5rem, 11vw, 10rem); --container: 1280px; --gutter: clamp(20px, 4vw, 48px); --gap: clamp(16px, 2vw, 24px);
+  --text-sm: 0.9375rem; --text-md: 1.0625rem; --text-lead: clamp(1.125rem, 0.4vw + 1rem, 1.3125rem); --text-h3: clamp(1.375rem, 0.8vw + 1.1rem, 1.75rem);
+  --text-h2: clamp(2rem, 2.6vw + 0.9rem, 3.5rem); --text-h1: clamp(2.75rem, 5vw + 0.8rem, 5.5rem); --text-figure: clamp(4rem, 11vw, 9.5rem); --text-giant: clamp(9rem, 17vw, 15rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --dur-micro: 120ms;
+  --color-paper: oklch(98% 0.005 165); --color-paper-2: oklch(94.5% 0.01 165); --color-paper-3: oklch(90% 0.015 165);
+  --color-ink: oklch(22% 0.025 170); --color-ink-2: oklch(36% 0.025 170); --color-muted: oklch(46% 0.02 170); --color-rule: oklch(86% 0.012 165);
+  --color-field: oklch(29% 0.055 168); --color-field-2: oklch(36% 0.06 168); --color-on-field: oklch(97% 0.01 150); --color-on-field-2: oklch(85% 0.03 160);
+  --color-accent: oklch(81% 0.135 62); --color-accent-2: oklch(87% 0.11 68); --color-accent-ink: oklch(22% 0.025 170); --color-focus: oklch(50% 0.14 45);
+  --font-display: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; --font-body: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; --font-outlier: "JetBrains Mono", "Pretendard Variable", ui-monospace, monospace;
+  --radius-card: 20px; --radius-inner: 10px; --radius-pill: 999px; --bar: 72px;
+  --z-sticky-nav: 300; --z-toast: 500;
+}
