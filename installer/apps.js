@@ -1,5 +1,5 @@
-// Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에 플러그인을 등록하고 지움
-// 터미널에 claude · codex 명령이 없어도 되게, 앱이 스스로 내려받거나 품고 있는 실행 파일을 먼저 씀. 확인한 앱 버전과 근거는 CLAUDE.md 에 있음
+// Claude(데스크톱 앱의 Code 탭 · Claude Code)와 ChatGPT(데스크톱 앱의 Codex · Codex)에 플러그인을 등록하고 지움
+// 실행 파일은 데스크톱 앱, 터미널 명령, VS Code 확장의 순서로 찾음. 셋이 같은 설정을 쓰므로 하나로 등록하면 됨. 확인한 버전과 근거는 CLAUDE.md 에 있음
 const path = require('path')
 const fs = require('fs')
 const os = require('os')
@@ -17,19 +17,31 @@ const ls = dir => { try { return fs.readdirSync(dir).map(n => path.join(dir, n))
 const packages = prefix => ls(path.join(LOCAL, 'Packages')).filter(p => path.basename(p).startsWith(prefix))   // 스토어(MSIX) 앱의 폴더
 const newestFirst = files => files.filter(f => fs.existsSync(f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
 
+/** bin 이 .js 면(npm 으로 설치한 Codex) 지금 Node.js 로 실행함 */
 function run(bin, args) {
-  const r = spawnSync(bin, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000, windowsHide: true })
+  const [command, first] = bin.endsWith('.js') ? [process.execPath, [bin]] : [bin, []]
+  const r = spawnSync(command, [...first, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000, windowsHide: true })
   return { ok: r.status === 0, out: r.stdout || '', why: (r.stderr || r.stdout || (r.error && r.error.message) || '').trim().split('\n').pop() }
 }
 /** 실제로 실행되는 첫 후보. 없으면 null */
 const firstWorking = bins => bins.find(b => run(b, ['--version']).ok) || null
+// 뒤의 폴더는 공식 설치 위치. 데스크톱 앱이 띄운 자동 업데이트의 PATH 에는 없을 수 있음
+const COMMAND_DIRS = [...(process.env.PATH || '').split(path.delimiter).filter(Boolean), path.join(HOME, '.local', 'bin'), ...(WIN ? [path.join(LOCAL, 'Programs', 'OpenAI', 'Codex', 'bin')] : ['/opt/homebrew/bin', '/usr/local/bin'])]
+/** 터미널 명령의 후보. npmFile 은 npm 이 설치한 패키지 안의 실행 파일로, 윈도우의 npm 명령(.cmd)은 바로 실행할 수 없어 대신 씀 */
+function commands(name, npmFile) {
+  const files = COMMAND_DIRS.flatMap(d => (WIN ? [path.join(d, `${name}.exe`), path.join(d, 'node_modules', npmFile)] : [path.join(d, name)])).filter(f => fs.existsSync(f))
+  // node 명령이 PATH 에 없어도 실행되게, .js 로 이어지는 링크는 .js 로 바꿈
+  return [name, ...files.map(f => { const real = fs.realpathSync(f); return real.endsWith('.js') ? real : f })]
+}
+/** VS Code 에 설치된 확장의 폴더 */
+const vscodeExtensions = id => ['.vscode', '.vscode-insiders'].flatMap(d => ls(path.join(HOME, d, 'extensions'))).filter(p => path.basename(p).startsWith(`${id}-`))
 /** 앱이 플러그인을 복사해 둔 폴더. 등록을 지워도 남음 */
 const removeCache = dir => fs.rmSync(path.join(dir, 'plugins', 'cache', MARKET), { recursive: true, force: true })
 const must = r => { if (!r.ok) throw new Error(r.why) }
 
 // VS Code 확장이 등록하는 이름과, 0.15 이하에서 쓰던 옛 이름
 const MCP_NAMES = ['hossam-open-with-slidev', 'open-with-slidev']
-const mcpConflict = (name, cut) => ({ label: `VS Code 확장의 연결(${name})`, effect: 'VS Code 안에서 쓰는 기능은 그대로이고, 확장의 명령으로 다시 연결할 수 있습니다.', cut })
+const mcpConflict = (name, cut) => ({ label: `VS Code 확장의 연결(${name})`, effect: 'AI와의 연결만 끊고, VS Code 확장의 미리보기와 내보내기는 그대로 둡니다.', cut })
 
 // ---------- Claude ----------
 const claudeDir = process.env.CLAUDE_CONFIG_DIR || path.join(HOME, '.claude')
@@ -39,12 +51,16 @@ const OLD_CLAUDE_PLUGIN = 'open-with-slidev-for-claude@open-with-slidev'
 
 const claudeSupport = () => (WIN ? [...packages('Claude_').map(p => path.join(p, 'LocalCache', 'Roaming', 'Claude')), path.join(ROAMING, 'Claude')] : [path.join(HOME, 'Library', 'Application Support', 'Claude')])
 let claudeBin
-/** 앱이 Code 탭을 위해 내려받은 실행 파일: claude-code/<버전>/[<해시>/]claude.app/Contents/MacOS/claude (윈도우는 claude.exe). 없으면 PATH 의 claude */
+/** 앱이 Code 탭을 위해 내려받은 실행 파일: claude-code/<버전>/[<해시>/]claude.app/Contents/MacOS/claude (윈도우는 claude.exe). 없으면 터미널의 claude, VS Code 확장에 든 것 */
 function findClaude() {
   if (claudeBin === undefined) {
     const versions = claudeSupport().flatMap(d => ls(path.join(d, 'claude-code')))
     const exe = WIN ? ['claude.exe'] : [path.join('claude.app', 'Contents', 'MacOS', 'claude'), 'claude']
-    claudeBin = firstWorking([...newestFirst(versions.flatMap(v => [v, ...ls(v)]).flatMap(d => exe.map(e => path.join(d, e)))), 'claude'])
+    claudeBin = firstWorking([
+      ...newestFirst(versions.flatMap(v => [v, ...ls(v)]).flatMap(d => exe.map(e => path.join(d, e)))),
+      ...commands('claude', '@anthropic-ai/claude-code/bin/claude.exe'),
+      ...newestFirst(vscodeExtensions('anthropic.claude-code').map(d => path.join(d, 'resources', 'native-binary', WIN ? 'claude.exe' : 'claude'))),
+    ])
   }
   return claudeBin
 }
@@ -64,7 +80,7 @@ const claudePlugins = () => { try { return JSON.parse(read(claudeSettings)).enab
 const claude = {
   name: 'Claude',
   configFiles: [claudeSettings, claudeJson],
-  installed: () => (WIN ? [...packages('Claude_'), path.join(ROAMING, 'Claude')] : ['/Applications/Claude.app', path.join(HOME, 'Applications', 'Claude.app')]).some(p => fs.existsSync(p)),
+  installed: () => (WIN ? [...packages('Claude_'), path.join(ROAMING, 'Claude')] : ['/Applications/Claude.app', path.join(HOME, 'Applications', 'Claude.app')]).some(p => fs.existsSync(p)) || Boolean(findClaude()),
   register(dir) {
     const bin = findClaude()
     if (bin) {
@@ -108,22 +124,26 @@ const OLD_CODEX_PLUGIN = 'open-with-slidev-for-codex@open-with-slidev'
 // ChatGPT.app 이라는 이름은 Codex 가 없던 예전 앱도 썼으므로 안에 codex 가 있는지까지 봄
 const codexApps = () => ['ChatGPT', 'Codex'].flatMap(n => ['/Applications', path.join(HOME, 'Applications')].map(d => path.join(d, `${n}.app`))).filter(p => fs.existsSync(p))
 let codexBin
-/** macOS 는 앱 안, 윈도우는 앱이 처음 켜질 때 복사해 두는 LocalAppData/OpenAI/Codex/bin/<해시>/codex.exe. 없으면 PATH 의 codex */
+/** macOS 는 앱 안, 윈도우는 앱이 처음 켜질 때 복사해 두는 LocalAppData/OpenAI/Codex/bin/<해시>/codex.exe. 없으면 터미널의 codex, VS Code 확장에 든 것 */
 function findCodex() {
   if (codexBin === undefined) {
     const bundled = WIN
       ? newestFirst([LOCAL, ...packages('OpenAI.Codex_').map(p => path.join(p, 'LocalCache', 'Local'))].flatMap(d => ls(path.join(d, 'OpenAI', 'Codex', 'bin'))).map(d => path.join(d, 'codex.exe')))
       : codexApps().flatMap(a => ['codex-cli/CodexCLI.app/Contents/MacOS/codex', 'codex'].map(f => path.join(a, 'Contents', 'Resources', f))).filter(f => fs.existsSync(f))
-    codexBin = firstWorking([...bundled, 'codex'])
+    codexBin = firstWorking([
+      ...bundled,
+      ...commands('codex', '@openai/codex/bin/codex.js'),
+      ...newestFirst(vscodeExtensions('openai.chatgpt').flatMap(d => ls(path.join(d, 'bin'))).map(d => path.join(d, WIN ? 'codex.exe' : 'codex'))),
+    ])
   }
   return codexBin
 }
 const codexPlugins = () => { try { return JSON.parse(run(findCodex(), ['plugin', 'list', '--json']).out).installed } catch { return [] } }
 
 const chatgpt = {
-  name: 'ChatGPT',
+  name: 'ChatGPT(Codex)',
   configFiles: [codexConfig],
-  installed: () => (WIN ? packages('OpenAI.Codex_') : codexApps()).length > 0,
+  installed: () => (WIN ? packages('OpenAI.Codex_') : codexApps()).length > 0 || Boolean(findCodex()),
   register(dir) {
     const bin = findCodex()
     if (!bin) throw new Error(WIN ? 'ChatGPT 앱을 한 번 연 뒤 설치 명령을 다시 실행하세요.' : 'ChatGPT 앱을 최신 버전으로 업데이트한 뒤 설치 명령을 다시 실행하세요.')
@@ -134,6 +154,7 @@ const chatgpt = {
    *  plugin add 는 꺼 둔 플러그인을 다시 켜므로 켜져 있을 때만 부름 */
   refresh() {
     if (!read(codexConfig).includes(MARKET)) return true
+    if (!findCodex()) throw new Error('Codex 실행 파일을 찾지 못했습니다.')
     if (!codexPlugins().some(p => p.pluginId === ID && p.enabled)) return false
     must(run(findCodex(), ['plugin', 'add', ID]))
     return true

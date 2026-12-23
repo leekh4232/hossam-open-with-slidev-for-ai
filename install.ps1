@@ -53,8 +53,8 @@ param([string]$Mode = 'install')
         & $node $setup uninstall
         if ($LASTEXITCODE -ne 0) { return }
       }
-      try { Remove-Item -LiteralPath $root -Recurse -Force } catch { throw "Claude와 ChatGPT 앱이 파일을 쓰고 있어 $root 폴더를 다 지우지 못했습니다. 두 앱을 완전히 끝내고 제거 명령을 다시 실행하세요." }
-      Write-Host '제거했습니다. 직접 만든 md 파일과 내보낸 결과물은 그대로 있습니다. Claude와 ChatGPT 앱을 끝냈다가 다시 여세요.'
+      try { Remove-Item -LiteralPath $root -Recurse -Force } catch { throw "Claude나 Codex가 파일을 쓰고 있어 $root 폴더를 다 지우지 못했습니다. Claude와 ChatGPT 앱, VS Code, 터미널의 claude와 codex를 모두 끝내고 제거 명령을 다시 실행하세요." }
+      Write-Host '제거했습니다. 직접 만든 md 파일과 내보낸 결과물은 그대로 있습니다. Claude와 ChatGPT 앱, VS Code, 터미널의 claude와 codex는 끝냈다가 다시 여세요.'
       return
     }
     if ($Mode -ne 'install') { throw "모르는 명령입니다: $Mode" }

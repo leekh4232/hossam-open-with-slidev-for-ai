@@ -1,6 +1,6 @@
 # Hossam Open with Slidev for AI 작업 지침
 
-Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰는 플러그인과 한 줄 설치 프로그램의 저장소. 빌드 도구와 npm 의존성 없이 순수 Node로 동작함
+Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex에서 Slidev를 쓰는 플러그인과 한 줄 설치 프로그램의 저장소. 빌드 도구와 npm 의존성 없이 순수 Node로 동작함
 
 응답과 문서는 한글로 씀. 커밋 메시지는 영어 Conventional Commits 형식을 씀
 
@@ -12,7 +12,7 @@ Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰
 | `installer/find-npm.js` | 쓸 수 있는 Node.js인지 판정. 오래된 Node.js로도 실행되는 문법만 씀 |
 | `installer/setup.js` | 설치 · 업데이트 · 제거의 본체. 전용 폴더의 구조가 맨 위에 있음 |
 | `installer/update.js` | 자동 업데이트의 본체. 서버가 따로 띄우며, 새 릴리스 태그의 설치 스크립트를 실행함 |
-| `installer/apps.js` | 두 앱을 찾아 등록 · 해제하고 충돌을 찾음 |
+| `installer/apps.js` | Claude와 Codex를 찾아 등록 · 해제하고 충돌을 찾음 |
 | `runtime/` | 전용 폴더에 설치할 Slidev · 기본 테마 · Playwright의 고정 버전과 잠금 파일 |
 | `plugin/server/` | MCP 서버. VS Code 확장도 `mcp-core.js` · `build-html.js` · `encrypt.js` · `glob-fix.js` · `vite-cache.js` · `themes.json` · `decks.js`를 함께 씀 |
 | `plugin/server/update.js` · `install-state.js` | 자동 업데이트를 띄우고 결과를 알림 · 전용 폴더의 잠금과 기록(`installer/`도 함께 씀) |
@@ -55,6 +55,23 @@ Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰
 - Claude: 앱이 Code 탭용 실행 파일을 `Application Support/Claude/claude-code/<버전>/<해시>/`에 내려받음(윈도우는 앱의 사용자 데이터 폴더). 설정은 CLI와 같은 `~/.claude`를 씀([Shared configuration](https://code.claude.com/docs/en/desktop#shared-configuration))
 - Claude에 실행 파일이 없을 때: `settings.json`에 로컬 마켓과 플러그인을 적음. 로컬 마켓에 상대 경로로 든 플러그인은 설치 명령 없이 세션이 시작될 때 읽힘([Plugin loading](https://code.claude.com/docs/en/plugins/loading))
 - ChatGPT: macOS는 앱 안의 `Resources/codex-cli`에, 윈도우는 앱이 켜질 때 복사하는 `%LOCALAPPDATA%\OpenAI\Codex\bin\<해시>\codex.exe`에 실행 파일이 있음. 설정은 `~/.codex`를 씀([Windows app](https://learn.chatgpt.com/docs/windows/windows-app))
+
+## 데스크톱 앱 없이 등록되는 근거
+
+2026-12-24에 문서와 배포본을 읽어 확인함. 실제 설치와 등록은 돌려 보지 않음
+
+확인한 사실
+
+- Claude: 터미널, 데스크톱 앱의 로컬 세션, VS Code 확장이 같은 설정 파일을 읽어 사용자 범위로 설치한 플러그인을 함께 씀([Discover plugins](https://code.claude.com/docs/en/discover-plugins)). VS Code 확장은 자기 실행 파일을 따로 가짐([VS Code](https://code.claude.com/docs/en/vs-code))
+- Claude 실행 파일: VS Code 확장 2.1.357은 `resources/native-binary/claude`(윈도우는 `claude.exe`). npm 패키지는 `bin/claude.exe`. 공식 설치는 `~/.local/bin`([Setup](https://code.claude.com/docs/en/setup))
+- Codex: CLI와 IDE 확장이 `~/.codex/config.toml`을 함께 씀([Config basics](https://developers.openai.com/codex/config-basic)). 플러그인은 앱, CLI, IDE 확장에서 쓸 수 있음([Changelog](https://developers.openai.com/codex/changelog)). 두 문서는 원문이 아니라 검색 요약으로 봄
+- Codex 실행 파일: VS Code 확장 26.51218.51550은 `bin/macos-aarch64/codex`, `bin/windows-x86_64/codex.exe`. npm 패키지는 `bin/codex.js`. 공식 설치는 `~/.local/bin`, 윈도우는 `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin`([install.sh](https://chatgpt.com/codex/install.sh), [install.ps1](https://chatgpt.com/codex/install.ps1))
+
+추정
+
+- Intel Mac과 ARM 윈도우의 Codex 확장도 `bin/<플랫폼>/` 아래에 실행 파일이 있음
+- VS Code는 창을 다시 열면 두 확장이 새 플러그인을 읽음
+- 윈도우의 npm 전역 명령은 `node_modules`와 같은 폴더에 있음
 
 ## 불편한 점 보내기
 

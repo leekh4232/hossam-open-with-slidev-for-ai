@@ -73,7 +73,7 @@ function installApp(source, runtime) {
     fs.renameSync(next, APP)
   } catch (e) {
     if (!fs.existsSync(APP) && fs.existsSync(old)) fs.renameSync(old, APP)
-    throw new Error(`새 버전으로 바꾸지 못했습니다. Claude와 ChatGPT 앱을 완전히 끝내고 다시 실행하세요. (${e.message})`)
+    throw new Error(`새 버전으로 바꾸지 못했습니다. Claude와 ChatGPT 앱, VS Code, 터미널의 claude와 codex를 모두 끝내고 다시 실행하세요. (${e.message})`)
   }
   fs.writeFileSync(path.join(ROOT, 'node-path'), runtime.node)
 }
@@ -120,7 +120,7 @@ function backUp() {
  *  Claude 는 로컬 마켓의 플러그인을 app 에서 바로 읽으므로 할 일이 없음 */
 function refreshApps(runtimes) {
   let current = false
-  try { current = chatgpt.refresh() } catch (e) { console.log(`- ChatGPT에 새 버전을 알리지 못했습니다. ChatGPT 앱을 끝내고 설치 명령을 다시 실행하세요. (${e.message})`) }
+  try { current = chatgpt.refresh() } catch (e) { console.log(`- ${chatgpt.name}에 새 버전을 알리지 못했습니다. Codex를 쓰는 앱을 끝내고 설치 명령을 다시 실행하세요. (${e.message})`) }
   cleanUp(runtimes, { nodes: current })   // 갱신하지 않은 사본에는 이전 전용 Node.js 의 경로가 적혀 있을 수 있음
 }
 
@@ -142,8 +142,10 @@ async function install(nodeFile) {
   const runtimes = [runtime, previous].filter(Boolean)
   if (AUTO) return refreshApps(runtimes)
   const done = [], notes = []
-  for (const app of [claude, chatgpt]) {
-    if (!app.installed()) { notes.push(`${app.name} 앱이 없어 건너뛰었습니다. 앱을 설치한 뒤 같은 명령을 다시 실행하면 등록됩니다.`); continue }
+  const apps = [claude, chatgpt], missing = apps.filter(a => !a.installed())
+  if (missing.length === apps.length) notes.push('등록할 곳을 찾지 못했습니다. Claude 데스크톱 앱, ChatGPT 데스크톱 앱, Claude Code, Codex 가운데 하나를 설치한 뒤 같은 명령을 다시 실행하세요.')
+  else for (const app of missing) notes.push(`${app.name}는 찾지 못해 건너뛰었습니다. 설치한 뒤 같은 명령을 다시 실행하면 등록됩니다.`)
+  for (const app of apps.filter(a => !missing.includes(a))) {
     try { app.register(APP); done.push(app) } catch (e) { notes.push(`${app.name}에 등록하지 못했습니다. ${e.message}`) }
   }
   cleanUp(runtimes)
@@ -160,7 +162,11 @@ async function install(nodeFile) {
   console.log(`\n설치했습니다: ${ROOT}`)
   console.log(`앱 설정의 이전 사본: ${backup}`)
   for (const n of notes) console.log(`- ${n}`)
-  if (done.length) console.log(`\n${done.map(a => a.name).join('와 ')} 앱을 완전히 끝냈다가 다시 열고, 새 대화에서 이렇게 말해 보세요: "세 쪽짜리 슬라이드를 만들어서 열어 줘"`)
+  if (done.length) {
+    console.log(`\n${done.map(a => a.name).join('와 ')}에 등록했습니다. 쓰던 것을 다시 여세요.`)
+    console.log('- 데스크톱 앱: 완전히 끝냈다가 다시 열기\n- VS Code: 창을 닫았다가 다시 열기\n- 터미널: claude나 codex를 끝냈다가 다시 실행하기')
+    console.log('새 대화에서 이렇게 말해 보세요: "세 쪽짜리 슬라이드를 만들어서 열어 줘"')
+  }
 }
 
 async function uninstall() {
