@@ -1,14 +1,23 @@
 # Hossam Open with Slidev for AI
 
-Claude 데스크톱과 ChatGPT 데스크톱 앱에서 "슬라이드 만들어 줘"라고 말하면, 마크다운 슬라이드를 [Slidev](https://sli.dev)로 띄우고 HTML · PDF · PPTX · PNG로 저장해 주는 플러그인입니다. VS Code나 옵시디언이 없어도 됩니다.
+Claude와 ChatGPT 데스크톱 앱, Claude Code, Codex에서 "슬라이드 만들어 줘"라고 말하면, 마크다운 슬라이드를 [Slidev](https://sli.dev)로 띄우고 HTML · PDF · PPTX · PNG로 저장해 주는 플러그인입니다. VS Code나 옵시디언이 없어도 됩니다.
 
 [소개 페이지](https://leekh4232.github.io/hossam-open-with-slidev-for-ai/)에서 설치 명령을 복사할 수 있습니다.
 
-> **Windows는 앱 등록을 아직 확인하지 못했습니다.** macOS에서는 Claude와 ChatGPT 앱에서 미리보기와 HTML · PDF 저장까지 확인했습니다. Windows에서는 설치와 제거만 확인했으므로, 앱에 슬라이드 도구가 보이지 않으면 [이슈](https://github.com/leekh4232/hossam-open-with-slidev-for-ai/issues)로 알려 주세요.
+> **Windows의 등록과, 데스크톱 앱 없이 Claude Code나 Codex에만 하는 등록은 아직 확인하지 못했습니다.** macOS에서는 Claude와 ChatGPT 앱에서 미리보기와 HTML · PDF 저장까지 확인했습니다. Windows에서는 설치와 제거만 확인했습니다. 슬라이드 도구가 보이지 않으면 [이슈](https://github.com/leekh4232/hossam-open-with-slidev-for-ai/issues)로 알려 주세요.
 
 ## 설치
 
-Claude 데스크톱이나 ChatGPT 데스크톱 앱을 먼저 설치합니다. 둘 가운데 하나는 꼭 있어야 합니다. 터미널용 Claude Code만 있고 Claude 데스크톱 앱이 없으면 등록을 건너뜁니다. 그다음 아래 명령 한 줄을 터미널에 붙여 넣고 Enter를 누릅니다. Node.js나 Git을 미리 설치할 필요가 없고, 관리자 암호도 묻지 않습니다.
+아래 가운데 하나가 먼저 설치되어 있어야 합니다.
+
+- [Claude 데스크톱 앱](https://claude.com/download)
+- [ChatGPT 데스크톱 앱](https://chatgpt.com/download)
+- [Claude Code](https://code.claude.com/docs/en/setup): 터미널용이나 VS Code 확장
+- [Codex](https://developers.openai.com/codex): 터미널용이나 VS Code 확장
+
+GitHub Copilot은 지원하지 않습니다.
+
+그다음 아래 명령 한 줄을 터미널에 붙여 넣고 Enter를 누릅니다. Node.js나 Git을 미리 설치할 필요가 없고, 관리자 암호도 묻지 않습니다.
 
 ### macOS
 
@@ -28,9 +37,11 @@ irm https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/m
 
 ### 설치가 끝난 뒤
 
-1. Claude와 ChatGPT 앱을 완전히 끝냈다가 다시 엽니다.
-2. Claude는 「Code」 탭에서, ChatGPT는 Codex에서 새 대화를 시작합니다. 이 컴퓨터에서 실행하는 로컬 대화여야 합니다.
+1. 쓰던 것을 다시 엽니다. 데스크톱 앱은 완전히 끝냈다가 다시 열고, VS Code는 창을 닫았다가 다시 열고, 터미널은 `claude`나 `codex`를 끝냈다가 다시 실행합니다.
+2. 새 대화를 시작합니다. Claude 데스크톱은 「Code」 탭, ChatGPT 데스크톱은 Codex를 씁니다. 이 컴퓨터에서 실행하는 로컬 대화여야 합니다.
 3. "세 쪽짜리 슬라이드를 만들어서 열어 줘"라고 말합니다.
+
+미리보기는 데스크톱 앱에서는 앱 안의 브라우저에, 앱 안에 브라우저가 없는 터미널과 VS Code에서는 기본 브라우저에 열립니다.
 
 ## 사용법
 
@@ -81,13 +92,13 @@ Claude에서는 `/slidev-panel`을 입력하면 폴더 안의 슬라이드가 �
 - 업데이트했거나 실패하면 AI의 답변으로 한 번 알려 줍니다. Claude에서는 `/slidev-panel` 맨 아래에서 현재 버전과 상태를 볼 수 있습니다.
 - 실패해도 이전 버전을 그대로 쓸 수 있습니다. 하루 뒤에 다시 시도하고, 같은 버전을 세 번 실패하면 멈춘 뒤 설치 명령을 실행하라고 알려 줍니다.
 - 업데이트 한 번에 수백 MB를 받을 수 있습니다.
-- 끄려면 Claude 플러그인 설정에서 「자동 업데이트」를 끄거나, Codex 환경 변수 `SLIDEV_AUTO_UPDATE`를 `off`로 둡니다. 두 앱이 설치 폴더 하나를 함께 쓰므로, **두 앱을 모두 쓴다면 양쪽에서 꺼야 합니다.**
+- 끄려면 Claude 플러그인 설정에서 「자동 업데이트」를 끄거나, Codex 환경 변수 `SLIDEV_AUTO_UPDATE`를 `off`로 둡니다. Claude와 Codex가 설치 폴더 하나를 함께 쓰므로, **둘 다 쓴다면 양쪽에서 꺼야 합니다.**
 
 설치 명령을 다시 실행해도 업데이트됩니다. 새 버전을 다 받은 뒤에 바꾸므로, 중간에 실패해도 이전 버전을 계속 쓸 수 있습니다.
 
 ### 제거
 
-제거할 때는 앱을 끝내고 아래 명령을 실행합니다. 전용 폴더와 이 프로그램이 앱에 넣은 등록만 지우며, 직접 만든 md 파일과 내보낸 결과물은 그대로 둡니다.
+제거할 때는 Claude와 ChatGPT 앱, VS Code, 터미널의 `claude`와 `codex`를 끝내고 아래 명령을 실행합니다. 전용 폴더와 이 프로그램이 앱에 넣은 등록만 지우며, 직접 만든 md 파일과 내보낸 결과물은 그대로 둡니다.
 
 macOS:
 
@@ -111,7 +122,7 @@ Windows:
 | Slidev | 53.5.2와 기본 테마. 슬라이드가 든 프로젝트에 Slidev가 설치돼 있으면 그쪽을 씁니다 |
 | 브라우저 | PDF · PPTX · PNG 내보내기에 쓰는 Chromium |
 | Claude 설정 | `~/.claude/settings.json`에 플러그인 항목 두 개를 넣습니다 |
-| ChatGPT 설정 | `~/.codex/config.toml`에 플러그인 항목을 넣습니다 |
+| ChatGPT · Codex 설정 | `~/.codex/config.toml`에 플러그인 항목을 넣습니다 |
 
 Slidev는 슬라이드가 든 폴더에 작은 작업 폴더 `node_modules/.slidev`를 만듭니다. 지워도 되며, 다음에 열 때 다시 생깁니다.
 
@@ -121,12 +132,15 @@ Slidev는 슬라이드가 든 폴더에 작은 작업 폴더 `node_modules/.slid
 
 세 제품은 저장 폴더가 서로 다르고, 이미 쓰는 포트는 건너뛰므로 함께 설치해도 됩니다. 이 프로그램은 3130번부터, 다른 둘은 3030번부터 씁니다.
 
-다만 VS Code 확장을 Claude나 Codex에 연결해 두었거나 예전 플러그인(Hossam Open with Slidev for Claude · Codex)을 설치했다면 같은 도구가 두 벌 보입니다. 설치 프로그램이 이를 찾으면 끊을지 묻고, 동의할 때만 끊습니다.
+VS Code 안의 Claude Code나 Codex에서 말로 슬라이드를 만들려면 이 프로그램을 씁니다. VS Code 확장은 0.18부터 AI와 연결되지 않습니다.
+
+예전에 VS Code 확장을 Claude나 Codex에 연결해 두었거나 예전 플러그인(Hossam Open with Slidev for Claude · Codex)을 설치했다면 같은 도구가 두 벌 보입니다. 설치 프로그램이 이를 찾으면 끊을지 묻고, 동의할 때만 끊습니다.
 
 ## 문제 해결
 
-- **슬라이드 도구가 보이지 않을 때**: 앱을 완전히 끝냈다가 다시 엽니다. 그래도 없으면 설치 명령을 다시 실행하고 마지막에 나오는 안내를 확인합니다.
-- **앱을 나중에 설치했을 때**: 설치 명령을 다시 실행하면 새 앱에도 등록됩니다.
+- **슬라이드 도구가 보이지 않을 때**: 「설치가 끝난 뒤」의 1번처럼 다시 엽니다. 그래도 없으면 설치 명령을 다시 실행하고 마지막에 나오는 안내를 확인합니다.
+- **Claude나 Codex를 나중에 설치했을 때**: 설치 명령을 다시 실행하면 새로 설치한 것에도 등록됩니다.
+- **등록하지 못했다고 나올 때**: Claude Code나 Codex를 최신 버전으로 업데이트한 뒤 설치 명령을 다시 실행합니다.
 - **쓰던 Node.js를 지우거나 버전을 바꿨을 때**: 설치 명령을 다시 실행합니다.
 - **미리보기가 저절로 꺼질 때**: 미리보기는 띄운 대화가 끝나면 함께 꺼집니다. 다시 열어 달라고 하면 됩니다.
 - **클라우드 대화에서 안 될 때**: 이 컴퓨터에서 실행하는 대화에서만 동작합니다.

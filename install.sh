@@ -28,7 +28,7 @@ uninstall() {
     run_setup "$ROOT/app/installer/setup.js" uninstall || exit 1
   fi
   rm -rf "$ROOT"
-  echo '제거했습니다. 직접 만든 md 파일과 내보낸 결과물은 그대로 있습니다. Claude와 ChatGPT 앱을 끝냈다가 다시 여세요.'
+  echo '제거했습니다. 직접 만든 md 파일과 내보낸 결과물은 그대로 있습니다. Claude와 ChatGPT 앱, VS Code, 터미널의 claude와 codex는 끝냈다가 다시 여세요.'
 }
 
 install() {

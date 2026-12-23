@@ -25,7 +25,7 @@ argument-hint: "[열기|목록|중지|내보내기|테마|불편한 점] [md 파
 
 - `slidev_open`을 덱마다 한 번 부름. md를 고치면 화면에 바로 반영되므로 다시 부르지 않음
 - 앱 안의 브라우저 도구(`mcp__Claude_Browser__*`)가 있으면 받은 주소를 그 브라우저에 띄움
-- 없으면(터미널 CLI) `browser: true`로 불러 기본 브라우저에 띄움
+- 없으면(터미널, VS Code) `browser: true`로 불러 기본 브라우저에 띄움. 미리보기를 보이려고 VS Code를 열지 않음
 - 어느 쪽이든 답변에 주소를 적음
 - 프런트매터의 `theme`을 바꿨을 때만 `restart: true`로 다시 부름
 
