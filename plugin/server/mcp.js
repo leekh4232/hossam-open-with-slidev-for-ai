@@ -1,4 +1,5 @@
 // Claude Code · Codex 플러그인의 MCP 서버. 세션마다 하나씩 뜨고, 미리보기 서버를 직접 띄움. 도구 정의는 mcp-core.js 에 있음
+const os = require('os')
 const { spawn } = require('child_process')
 const { version } = require('../.claude-plugin/plugin.json')
 const { start } = require('./mcp-core.js')
@@ -6,6 +7,10 @@ const { diskPath, killTree, running } = require('./slidev.js')
 const preview = require('./preview.js')
 const { exportDeck } = require('./export.js')
 const { FeedbackPage } = require('./feedback-page.js')
+const update = require('./update.js')
+
+// Codex 는 플러그인 사본 폴더에서 서버를 띄움. 윈도우는 실행 중인 프로세스의 작업 폴더를 바꾸지 못하게 하므로, 업데이트가 그 폴더를 갈 수 있게 비켜남
+try { process.chdir(os.homedir()) } catch { /* 서버는 절대 경로만 씀 */ }
 
 /** 기본 브라우저에 띄움. 여는 명령이 실패하면 false */
 function openBrowser(url) {
@@ -37,9 +42,13 @@ start({
     return { created: made.map(m => m.created), ...(notIncluded.length && { notIncluded }) }
   },
   feedback: () => feedback.open(),
+  notice: update.notice,
+  about: update.about,
   close() {
+    update.end()
     feedback.shut()
     for (const pid of running) killTree(pid)
     preview.stopOwn()
   },
 })
+update.begin()

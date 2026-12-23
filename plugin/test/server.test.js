@@ -16,7 +16,7 @@ deck('[01] 과목/components/Mark.vue', '<template><b>컴포넌트 확인</b></t
 
 /** Claude 세션 하나 흉내 */
 function session() {
-  const child = spawn(process.execPath, [path.join(__dirname, '../server/mcp.js')], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, SLIDEV_DATA: data, SLIDEV_PORT: '3230', SLIDEV_DEFAULT_THEME: '${user_config.default_theme}' } })
+  const child = spawn(process.execPath, [path.join(__dirname, '../server/mcp.js')], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, SLIDEV_DATA: data, SLIDEV_PORT: '3230', SLIDEV_DEFAULT_THEME: '${user_config.default_theme}', SLIDEV_AUTO_UPDATE: 'off' } })
   const waiting = new Map()
   let id = 0
   require('readline').createInterface({ input: child.stdout }).on('line', l => { const m = JSON.parse(l); waiting.get(m.id)(m); waiting.delete(m.id) })

@@ -8,8 +8,8 @@ const PANE = 'slides'
 const COMMAND = 'slidev-panel'
 const SHOWN = 30   // 한 번에 그리는 파일 수. 나머지는 이름으로 찾음
 const FORMATS = ['html', 'pdf', 'pptx', 'png', 'md']
-const EMPTY: View = { folder: '', decks: [], open: [], partial: false, query: '', busy: {}, jobs: 0, note: '', confirm: null }
-const view = atom({ plugin: 'slidev-for-ai', key: 'view' } as const, EMPTY, { shape: 'view-2' })
+const EMPTY: View = { folder: '', decks: [], open: [], partial: false, query: '', busy: {}, jobs: 0, note: '', confirm: null, plugin: { version: '', update: '' } }
+const view = atom({ plugin: 'slidev-for-ai', key: 'view' } as const, EMPTY, { shape: 'view-3' })
 
 const base = (file: string) => (file.split(/[\\/]/).pop() ?? file).normalize('NFC')   // macOS 는 한글을 자모로 나눠 줄 수 있음
 const set = ($: EngineInterface, part: Partial<View>) => update($, view, v => ({ ...v, ...part }))
@@ -19,15 +19,15 @@ async function call($: EngineInterface, tool: string, args: Record<string, unkno
   const server = await $.mcp.connect('slidev')
   if (!server.isConnected) throw new Error(`Hossam Open with Slidev 서버에 연결하지 못했습니다: ${server.message}`)
   const { content, isError } = await $.mcp.call(server.server, tool, args)
-  const text = content.map(c => (c.type === 'text' ? c.text : '')).join('')
+  const text = content[0]?.type === 'text' ? content[0].text : ''   // 둘째부터는 업데이트 알림. 패널은 맨 아래 줄에 상태를 따로 보임
   if (isError) throw new Error(text)
   return text
 }
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 async function refresh($: EngineInterface) {
-  const { folder, open, decks, partial } = JSON.parse(await call($, 'slidev_list', { folder: await $.session.root() }))
-  await set($, { folder, open, decks, partial })
+  const { folder, open, decks, partial, plugin = EMPTY.plugin } = JSON.parse(await call($, 'slidev_list', { folder: await $.session.root() }))
+  await set($, { folder, open, decks, partial, plugin })
 }
 
 /** 파일 하나의 일을 하고 결과를 패널 아래 줄에 적음 */
@@ -148,6 +148,7 @@ export const register: Register = on => {
         )}
         {v.note !== '' && <Text>{v.note}</Text>}
         <Box><Button key="feedback" onPress={() => void feedback($)}>불편한 점 보내기</Button></Box>
+        {v.plugin.version !== '' && <Text dimColor size="footnote">{[`버전 ${v.plugin.version}`, v.plugin.update].filter(Boolean).join(' · ')}</Text>}
       </Box>
     )
   })

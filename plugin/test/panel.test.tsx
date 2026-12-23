@@ -22,7 +22,7 @@ function fake(on: any, { app = true, taken = false } = {}) {
     calls.push(e)
     const args = e.args ?? {}
     if (e.server === 'Claude_Browser') return app ? ok({}) : no('no browser')
-    if (e.tool === 'slidev_list') return ok({ folder: '/work', open, partial: false, decks: [{ file: A, theme: 'bricks', deck: true }, { file: B, theme: '', deck: false }] })
+    if (e.tool === 'slidev_list') return ok({ folder: '/work', open, partial: false, plugin: { version: '0.3.0', update: '자동 업데이트 켜짐' }, decks: [{ file: A, theme: 'bricks', deck: true }, { file: B, theme: '', deck: false }] })
     if (e.tool === 'slidev_open') { open = [{ file: args.file, url: 'http://localhost:3130/', ready: true }]; return ok({ file: args.file, url: 'http://localhost:3130/', port: 3130 }) }
     if (e.tool === 'slidev_stop') { open = []; return ok({ stopped: args.file }) }
     if (taken && !args.overwrite) return no('확인한 뒤 overwrite: true 로 부르세요.')
@@ -42,6 +42,7 @@ for (const surface of ['desktop', 'terminal'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect(await ui.find({ type: 'Text', text: /매출\.md/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /README/ })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /버전 0\.3\.0 · 자동 업데이트 켜짐/ })).toBeDefined()
     await ui.press({ key: `open:${A}` })
     expect(calls.some(c => c.server === 'Claude_Browser' && c.args.url === 'http://localhost:3130/')).toBe(true)
     expect(await ui.find({ type: 'Text', text: /1개 열림/ })).toBeDefined()

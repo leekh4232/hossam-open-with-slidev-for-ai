@@ -10,6 +10,7 @@ export type View = {
   jobs: number
   note: string
   confirm: { file: string; format: string } | null
+  plugin: { version: string; update: string }
 }
 
 declare module 'claude-code' {
