@@ -1,6 +1,6 @@
 # Hossam Open with Slidev for AI 작업 지침
 
-Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰는 플러그인과 한 줄 설치 프로그램의 저장소. 빌드 도구와 npm 의존성 없이 순수 Node로 동작함. 아직 공개 전임
+Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰는 플러그인과 한 줄 설치 프로그램의 저장소. 빌드 도구와 npm 의존성 없이 순수 Node로 동작함
 
 응답과 문서는 한글로 씀. 커밋 메시지는 영어 Conventional Commits 형식을 씀
 
@@ -35,7 +35,7 @@ Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰
 
 ## 앱만 설치한 컴퓨터에서 등록되는 근거
 
-2026-12-23에 macOS의 Claude 19.39161.4, ChatGPT 26.1215.22330의 앱 파일과 공식 문서를 읽어 확인함. 같은 날 macOS에서 임시 설정으로 설치해 두 앱의 실행 파일로 등록되는 것까지 봄. Claude에 실행 파일이 없는 경우와 Windows는 돌려 보지 않음
+2026-12-23에 macOS의 Claude 19.39161.4, ChatGPT 26.1215.22330의 앱 파일과 공식 문서를 읽어 확인함. 같은 날 macOS에서 임시 설정으로 설치해 두 앱의 실행 파일로 등록되는 것까지 봄. 실제 설정으로도 1번 설치해 두 앱에서 미리보기와 HTML · PDF 내보내기까지 봄. Windows는 두 앱이 없는 컴퓨터에서 설치와 제거만 봄. Claude에 실행 파일이 없는 경우와 Windows의 앱 등록은 돌려 보지 않음
 
 - Claude: 앱이 Code 탭용 실행 파일을 `Application Support/Claude/claude-code/<버전>/<해시>/`에 내려받음(윈도우는 앱의 사용자 데이터 폴더). 설정은 CLI와 같은 `~/.claude`를 씀([Shared configuration](https://code.claude.com/docs/en/desktop#shared-configuration))
 - Claude에 실행 파일이 없을 때: `settings.json`에 로컬 마켓과 플러그인을 적음. 로컬 마켓에 상대 경로로 든 플러그인은 설치 명령 없이 세션이 시작될 때 읽힘([Plugin loading](https://code.claude.com/docs/en/plugins/loading))

@@ -2,7 +2,7 @@
 
 Claude 데스크톱과 ChatGPT 데스크톱 앱에서 "슬라이드 만들어 줘"라고 말하면, 마크다운 슬라이드를 [Slidev](https://sli.dev)로 띄우고 HTML · PDF · PPTX · PNG로 저장해 주는 플러그인입니다. VS Code나 옵시디언이 없어도 됩니다.
 
-> **아직 공개 전입니다.** 실제 컴퓨터에서 설치를 확인하는 중이므로 지금은 설치하지 마세요.
+> **Windows는 앱 등록을 아직 확인하지 못했습니다.** macOS에서는 Claude와 ChatGPT 앱에서 미리보기와 HTML · PDF 저장까지 확인했습니다. Windows에서는 설치와 제거만 확인했으므로, 앱에 슬라이드 도구가 보이지 않으면 [이슈](https://github.com/leekh4232/hossam-open-with-slidev-for-ai/issues)로 알려 주세요.
 
 ## 설치
 
