@@ -132,7 +132,7 @@ Slidev는 슬라이드가 든 폴더에 작은 작업 폴더 `node_modules/.slid
 
 세 제품은 저장 폴더가 서로 다르고, 이미 쓰는 포트는 건너뛰므로 함께 설치해도 됩니다. 이 프로그램은 3130번부터, 다른 둘은 3030번부터 씁니다.
 
-VS Code 안의 Claude Code나 Codex에서 말로 슬라이드를 만들려면 이 프로그램을 씁니다. VS Code 확장은 AI와의 연결을 곧 뺄 예정입니다.
+VS Code 안의 Claude Code나 Codex에서 말로 슬라이드를 만들려면 이 프로그램을 씁니다. VS Code 확장은 0.18부터 AI와 연결되지 않습니다.
 
 예전에 VS Code 확장을 Claude나 Codex에 연결해 두었거나 예전 플러그인(Hossam Open with Slidev for Claude · Codex)을 설치했다면 같은 도구가 두 벌 보입니다. 설치 프로그램이 이를 찾으면 끊을지 묻고, 동의할 때만 끊습니다.
 
