@@ -33,7 +33,7 @@ test('두 플러그인의 버전이 같음', () => {
 })
 
 test('도구 목록과 잘못된 입력', async () => {
-  assert.equal((await one.rpc('tools/list')).result.tools.length, 5)
+  assert.equal((await one.rpc('tools/list')).result.tools.length, 6)
   assert.match((await one.call('slidev_open', { file: 'a.md' })).error, /절대 경로/)
   assert.match((await one.call('slidev_open', { file: path.join(tmp, 'x.md') })).error, /파일이 없습니다/)
   assert.match((await one.call('slidev_open', { file: deck('t.md', '---\ntheme: no-such-theme\n---\n# t\n') })).error, /내장 목록에도 없습니다/)

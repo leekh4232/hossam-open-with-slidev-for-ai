@@ -14,6 +14,7 @@ Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰
 | `installer/apps.js` | 두 앱을 찾아 등록 · 해제하고 충돌을 찾음 |
 | `runtime/` | 전용 폴더에 설치할 Slidev · 기본 테마 · Playwright의 고정 버전과 잠금 파일 |
 | `plugin/server/` | MCP 서버. VS Code 확장도 `mcp-core.js` · `build-html.js` · `encrypt.js` · `glob-fix.js` · `vite-cache.js` · `themes.json` · `decks.js`를 함께 씀 |
+| `plugin/server/feedback.js` · `feedback-page.js` | 「불편한 점 보내기」. 로그인과 이슈 등록 · 127.0.0.1 입력 페이지 |
 | `plugin/.claude-plugin/` · `hooks/` · `skills/` · `types/` | Claude 쪽 매니페스트, `/slidev-panel` 패널, 명령 |
 | `plugin/.codex-plugin/` · `codex/` | Codex 쪽 매니페스트, MCP 설정, 스킬 |
 | `.claude-plugin/marketplace.json` · `.agents/plugins/marketplace.json` | 플러그인 목록(마켓) |
@@ -42,6 +43,14 @@ Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰
 - Claude에 실행 파일이 없을 때: `settings.json`에 로컬 마켓과 플러그인을 적음. 로컬 마켓에 상대 경로로 든 플러그인은 설치 명령 없이 세션이 시작될 때 읽힘([Plugin loading](https://code.claude.com/docs/en/plugins/loading))
 - ChatGPT: macOS는 앱 안의 `Resources/codex-cli`에, 윈도우는 앱이 켜질 때 복사하는 `%LOCALAPPDATA%\OpenAI\Codex\bin\<해시>\codex.exe`에 실행 파일이 있음. 설정은 `~/.codex`를 씀([Windows app](https://learn.chatgpt.com/docs/windows/windows-app))
 
+## 불편한 점 보내기
+
+- 모든 Hossam 앱의 [공통 규격](https://github.com/leekh4232/hossam-repo-sync/blob/main/docs/feedback-spec.md)을 따름. 문구와 오류 처리를 바꾸려면 규격부터 확인함
+- 토큰은 디스크에 적지 않고 MCP 서버 프로세스의 메모리에만 둠. 규격은 운영체제의 자격 증명 저장소를 함수로만 부르게 하는데, 의존성 없는 Node.js에는 그 함수가 없음
+- AI가 대신 보내는 길을 만들지 않음. `slidev_feedback`은 인자를 받지 않고, 페이지 주소를 돌려주지도 기록하지도 않음
+- 페이지는 한 번 쓰는 값으로만 들어오고, 그 뒤의 요청은 열쇠 · `Host` · `Origin`이 모두 맞아야 함. 쿠키는 포트를 가리지 않아 쓰지 않음
+- 쓰던 글은 `data/feedback-draft.json`에 둠. 모든 대화가 함께 쓰므로 페이지는 `claims/feedback.json`을 차지한 대화 하나에서만 엶
+
 ## 버전을 올릴 때
 
 - Slidev · 테마 · Playwright: `runtime/package.json`을 고치고 그 폴더에서 `npm install --package-lock-only --ignore-scripts`로 잠금 파일을 다시 만듦. 잠금 파일에 든 패키지의 `engines`를 모아 `find-npm.js`의 조건과 README의 버전 안내를 맞춤
@@ -66,6 +75,7 @@ Claude 데스크톱(Code 탭)과 ChatGPT 데스크톱(Codex)에서 Slidev를 쓰
 
 - 병합 전 가지의 설치: 환경 변수 `SLIDEV_FOR_AI_REF`에 가지 이름을 넣고 그 가지의 `install.sh`를 실행함
 - 서버: 설치된 사본에서 `node --test ~/.slidev-for-ai/app/plugin/test/server.test.js`
+- 불편한 점 보내기: `node --test plugin/test/feedback.test.js`. 가짜 서버를 쓰며 GitHub에 연결하지 않음
 - 매니페스트와 패널: `claude plugin validate plugin`, `claude plugin test plugin`
 
 ## 문서 규칙

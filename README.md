@@ -43,6 +43,14 @@ irm https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/m
 
 Claude에서는 `/slidev-panel`을 입력하면 폴더 안의 슬라이드가 옆 패널에 나오고, 버튼으로 열기 · 중지 · 내보내기를 할 수 있습니다.
 
+### 불편한 점 보내기
+
+"불편한 점 보내기 열어 줘"라고 말하거나 `/slidev-panel`의 「불편한 점 보내기」를 누르면 기본 브라우저에 입력 페이지가 열립니다. 제목과 내용을 직접 쓰고 전송을 누르면 이 저장소에 **공개 이슈**로 등록됩니다. AI가 대신 쓰거나 보내지 않습니다.
+
+- 처음 보낼 때 GitHub 로그인이 필요합니다. 브라우저에 열린 GitHub 페이지에 화면의 코드를 입력하면 이어서 전송됩니다.
+- 로그인 정보는 저장하지 않습니다. 대화가 끝나거나 앱을 끄면 로그아웃되므로 새 대화에서는 다시 로그인합니다.
+- 쓰던 글은 이 컴퓨터에 남아 있어, 페이지를 닫아도 다음에 이어 쓸 수 있습니다.
+
 ### 도구
 
 | 도구 | 하는 일 |
@@ -52,6 +60,7 @@ Claude에서는 `/slidev-panel`을 입력하면 폴더 안의 슬라이드가 �
 | `slidev_stop` | 덱 하나의 서버를 끕니다 |
 | `slidev_build` | 덱 옆에 `html` · `pdf` · `pptx` · `png` · `md`로 저장합니다. `all`은 HTML과 PDF를 함께 만듭니다 |
 | `slidev_themes` | 내장 테마 32종의 이름을 보여 줍니다 |
+| `slidev_feedback` | 「불편한 점 보내기」 입력 페이지를 기본 브라우저에 엽니다 |
 
 ### 설정
 
@@ -111,5 +120,7 @@ Slidev는 슬라이드가 든 폴더에 작은 작업 폴더 `node_modules/.slid
 ## 개인 정보
 
 이 프로그램은 개인 정보를 모으거나 슬라이드 내용을 외부로 보내지 않습니다. 설치할 때 GitHub, nodejs.org, npm, Playwright 배포 서버에서 파일을 받고, 내장 테마와 PDF 비밀번호 도구는 처음 쓸 때 npm에서 받습니다. 대화 내용은 Claude와 ChatGPT의 정책을 따릅니다.
+
+「불편한 점 보내기」에서 전송을 누를 때만 직접 쓴 제목과 내용, 앱 이름과 버전, 운영체제 이름과 버전을 GitHub로 보냅니다. 보내는 정보는 전송하기 전에 화면에 모두 나오고, 덱의 내용이나 경로, 파일 이름은 붙이지 않습니다. 등록된 글과 보낸 GitHub 계정은 누구나 볼 수 있습니다. GitHub에서 앱에 준 허용은 [GitHub 설정](https://github.com/settings/apps/authorizations)에서 거둘 수 있습니다.
 
 개인이 만든 MIT 라이선스 프로그램이며 Anthropic, OpenAI, Slidev의 공식 제품이 아닙니다.
