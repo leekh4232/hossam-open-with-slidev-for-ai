@@ -1,3 +1,113 @@
 # Hossam Open with Slidev for AI
 
-Claude 데스크톱과 ChatGPT 앱에서 마크다운 슬라이드를 [Slidev](https://sli.dev)로 띄우고 내보내는 패키지. 개발 중이며 아직 설치할 수 없음
+Claude 데스크톱과 ChatGPT 데스크톱 앱에서 "슬라이드 만들어 줘"라고 말하면, 마크다운 슬라이드를 [Slidev](https://sli.dev)로 띄우고 HTML · PDF · PPTX · PNG로 저장해 주는 플러그인입니다. VS Code나 옵시디언이 없어도 됩니다.
+
+> **Windows는 앱 등록을 아직 확인하지 못했습니다.** macOS에서는 Claude와 ChatGPT 앱에서 미리보기와 HTML · PDF 저장까지 확인했습니다. Windows에서는 설치와 제거만 확인했으므로, 앱에 슬라이드 도구가 보이지 않으면 [이슈](https://github.com/leekh4232/hossam-open-with-slidev-for-ai/issues)로 알려 주세요.
+
+## 설치
+
+Claude 데스크톱이나 ChatGPT 데스크톱 앱을 먼저 설치합니다. 둘 가운데 하나만 있어도 됩니다. 그다음 아래 명령 한 줄을 터미널에 붙여 넣고 Enter를 누릅니다. Node.js나 Git을 미리 설치할 필요가 없고, 관리자 암호도 묻지 않습니다.
+
+### macOS
+
+「터미널」 앱을 열고 붙여 넣습니다. macOS 13.5 이상이 필요합니다.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/main/install.sh | sh
+```
+
+### Windows
+
+시작 메뉴에서 「PowerShell」을 열고 붙여 넣습니다. 관리자 권한으로 열지 않아도 됩니다.
+
+```powershell
+irm https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/main/install.ps1 | iex
+```
+
+### 설치가 끝난 뒤
+
+1. Claude와 ChatGPT 앱을 완전히 끝냈다가 다시 엽니다.
+2. Claude는 「Code」 탭에서, ChatGPT는 Codex에서 새 대화를 시작합니다. 이 컴퓨터에서 실행하는 로컬 대화여야 합니다.
+3. "세 쪽짜리 슬라이드를 만들어서 열어 줘"라고 말합니다.
+
+## 사용법
+
+말로 요청하면 AI가 필요한 도구를 골라 씁니다. md 파일을 고치면 열어 둔 화면에 바로 반영됩니다.
+
+- "lecture.md 슬라이드로 열어 줘"
+- "띄워 둔 슬라이드 목록 보여 줘"
+- "이 덱을 PDF로 내보내 줘. 비밀번호는 1234로"
+- "미리보기 꺼 줘"
+
+Claude에서는 `/slidev-panel`을 입력하면 폴더 안의 슬라이드가 옆 패널에 나오고, 버튼으로 열기 · 중지 · 내보내기를 할 수 있습니다.
+
+### 도구
+
+| 도구 | 하는 일 |
+|:--|:--|
+| `slidev_open` | 덱을 띄우고 주소를 돌려줍니다. 덱마다 포트를 하나씩 씁니다 |
+| `slidev_list` | 띄워 둔 덱을 보여 줍니다. 폴더를 주면 그 안의 덱도 찾습니다 |
+| `slidev_stop` | 덱 하나의 서버를 끕니다 |
+| `slidev_build` | 덱 옆에 `html` · `pdf` · `pptx` · `png` · `md`로 저장합니다. `all`은 HTML과 PDF를 함께 만듭니다 |
+| `slidev_themes` | 내장 테마 32종의 이름을 보여 줍니다 |
+
+### 설정
+
+| Claude 플러그인 설정 | Codex 환경 변수 | 기본값 | 설명 |
+|:--|:--|:--|:--|
+| 시작 포트 | `SLIDEV_PORT` | `3130` | 쓰는 중이면 다음 빈 포트를 씁니다 |
+| 기본 테마 | `SLIDEV_DEFAULT_THEME` | 비어 있음 | 프런트매터에 `theme`이 없는 덱에 씁니다. 내장 테마 이름이나 테마 폴더의 절대 경로를 적습니다 |
+
+## 업데이트와 제거
+
+업데이트는 설치 명령을 다시 실행하면 됩니다. 새 버전을 다 받은 뒤에 바꾸므로, 중간에 실패해도 이전 버전을 계속 쓸 수 있습니다.
+
+제거할 때는 앱을 끝내고 아래 명령을 실행합니다. 전용 폴더와 이 프로그램이 앱에 넣은 등록만 지우며, 직접 만든 md 파일과 내보낸 결과물은 그대로 둡니다.
+
+macOS:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/main/install.sh | sh -s -- uninstall
+```
+
+Windows:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/main/install.ps1))) uninstall
+```
+
+## 컴퓨터에서 바뀌는 것
+
+설치한 것은 모두 사용자 폴더의 `.slidev-for-ai` 한 곳에 들어가고 1GB쯤 차지합니다. 업데이트하면 바로 전 버전을 남겨 두어 1.5GB쯤 됩니다. 이미 있는 Node.js, 전역 npm 패키지, PATH는 바꾸지 않습니다.
+
+| 항목 | 내용 |
+|:--|:--|
+| Node.js | 알맞은 버전(22.22 이상의 22, 24.11 이상의 24, 26 이상의 짝수 버전)이 있으면 그것을 쓰고, 없으면 공식 배포본 24.24.0을 받아 SHA-256을 확인합니다 |
+| Slidev | 53.5.2와 기본 테마. 슬라이드가 든 프로젝트에 Slidev가 설치돼 있으면 그쪽을 씁니다 |
+| 브라우저 | PDF · PPTX · PNG 내보내기에 쓰는 Chromium |
+| Claude 설정 | `~/.claude/settings.json`에 플러그인 항목 두 개를 넣습니다 |
+| ChatGPT 설정 | `~/.codex/config.toml`에 플러그인 항목을 넣습니다 |
+
+Slidev는 슬라이드가 든 폴더에 작은 작업 폴더 `node_modules/.slidev`를 만듭니다. 지워도 되며, 다음에 열 때 다시 생깁니다.
+
+앱 설정을 고치기 전의 사본은 `.slidev-for-ai/backups`에 둡니다. 설정에 든 개인 정보도 함께 복사되므로 이 폴더를 다른 사람에게 보내지 마세요.
+
+## VS Code 확장이나 옵시디언 플러그인과 함께 쓰기
+
+세 제품은 저장 폴더가 서로 다르고, 이미 쓰는 포트는 건너뛰므로 함께 설치해도 됩니다. 이 프로그램은 3130번부터, 다른 둘은 3030번부터 씁니다.
+
+다만 VS Code 확장을 Claude나 Codex에 연결해 두었거나 예전 플러그인(Hossam Open with Slidev for Claude · Codex)을 설치했다면 같은 도구가 두 벌 보입니다. 설치 프로그램이 이를 찾으면 끊을지 묻고, 동의할 때만 끊습니다.
+
+## 문제 해결
+
+- **슬라이드 도구가 보이지 않을 때**: 앱을 완전히 끝냈다가 다시 엽니다. 그래도 없으면 설치 명령을 다시 실행하고 마지막에 나오는 안내를 확인합니다.
+- **앱을 나중에 설치했을 때**: 설치 명령을 다시 실행하면 새 앱에도 등록됩니다.
+- **쓰던 Node.js를 지우거나 버전을 바꿨을 때**: 설치 명령을 다시 실행합니다.
+- **미리보기가 저절로 꺼질 때**: 미리보기는 띄운 대화가 끝나면 함께 꺼집니다. 다시 열어 달라고 하면 됩니다.
+- **클라우드 대화에서 안 될 때**: 이 컴퓨터에서 실행하는 대화에서만 동작합니다.
+
+## 개인 정보
+
+이 프로그램은 개인 정보를 모으거나 슬라이드 내용을 외부로 보내지 않습니다. 설치할 때 GitHub, nodejs.org, npm, Playwright 배포 서버에서 파일을 받고, 내장 테마와 PDF 비밀번호 도구는 처음 쓸 때 npm에서 받습니다. 대화 내용은 Claude와 ChatGPT의 정책을 따릅니다.
+
+개인이 만든 MIT 라이선스 프로그램이며 Anthropic, OpenAI, Slidev의 공식 제품이 아닙니다.

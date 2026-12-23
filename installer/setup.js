@@ -1,0 +1,147 @@
+// 설치 · 업데이트 · 제거의 본체. install.sh 와 install.ps1 이 Node.js 를 준비한 뒤 부름
+//   node setup.js install <find-npm.js 가 찍은 JSON 파일>
+//   node setup.js uninstall   (폴더의 나머지는 부른 스크립트가 지움)
+//
+// ~/.slidev-for-ai
+//   app/        이 저장소의 사본. 두 앱이 여기를 플러그인 목록(마켓)으로 읽음. 새 버전은 app.new 에 다 만든 뒤 이름만 바꿔 끼움
+//   releases/   버전을 고정한 Slidev · 기본 테마 · Playwright. 설치할 때마다 새 폴더를 만듦
+//   node/       전용 Node.js (쓸 만한 것이 없을 때만)
+//   browsers/   내보내기에 쓰는 Chromium
+//   data/       플러그인이 쓰는 내장 테마 · 포트 기록 · 로그
+//   backups/    앱 설정을 고치기 전의 사본
+const path = require('path')
+const fs = require('fs')
+const os = require('os')
+const { spawnSync } = require('child_process')
+const { claude, chatgpt } = require('./apps.js')
+
+const WIN = process.platform === 'win32'
+const ROOT = path.join(os.homedir(), '.slidev-for-ai')
+const APP = path.join(ROOT, 'app')
+const RELEASES = path.join(ROOT, 'releases')
+const BROWSERS = path.join(ROOT, 'browsers')
+const NPM_CACHE = path.join(ROOT, 'npm-cache')
+const runtimeFile = app => path.join(app, 'plugin', 'server', 'runtime.json')
+const remove = p => fs.rmSync(p, { recursive: true, force: true, maxRetries: 3 })
+
+function step(command, args, options, message) {
+  const { status, error } = spawnSync(command, args, { stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true, ...options })
+  if (status !== 0) throw new Error(`${message}${error ? ` (${error.message})` : ''}`)
+}
+
+/** Slidev 묶음을 새 폴더에 설치함. 다 되기 전에는 아무것도 이 폴더를 가리키지 않음 */
+function installRelease(source, { node, npm }) {
+  const release = path.join(RELEASES, String(Date.now()))
+  // npm 의 전역 설치와 같은 모양(<prefix>/lib/node_modules, 윈도우는 <prefix>/node_modules). 까닭은 slidev.js 의 slidevEnv 에 있음
+  const lib = path.join(release, 'lib')
+  const modules = path.join(lib, 'node_modules')
+  try {
+    fs.mkdirSync(lib, { recursive: true })
+    for (const f of ['package.json', 'package-lock.json']) fs.copyFileSync(path.join(source, 'runtime', f), path.join(lib, f))
+    console.log('[3/5] Slidev와 기본 테마를 설치합니다. 몇 분 걸릴 수 있습니다.')
+    step(node, [npm, 'ci', '--ignore-scripts', '--no-audit', '--no-fund', '--cache', NPM_CACHE], { cwd: lib }, 'Slidev를 설치하지 못했습니다. 인터넷 연결과 디스크 공간을 확인하세요.')
+    console.log('[4/5] 내보내기에 쓰는 브라우저를 설치합니다.')
+    step(node, [path.join(modules, 'playwright-chromium', 'cli.js'), 'install', '--only-shell', 'chromium'], { env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: BROWSERS } }, '브라우저를 설치하지 못했습니다. 인터넷 연결과 디스크 공간을 확인하세요.')
+  } catch (e) {
+    remove(release)
+    throw e
+  } finally { remove(NPM_CACHE) }
+  return { release, runtime: { node, npm, modules, prefix: WIN ? lib : release, browsers: BROWSERS, data: path.join(ROOT, 'data') } }
+}
+
+/** 플러그인을 이 컴퓨터의 Node.js 경로로 고쳐 app 자리에 끼움. 실패하면 이전 app 을 되돌림 */
+function installApp(source, runtime) {
+  const next = `${APP}.new`, old = `${APP}.old`
+  remove(next)
+  for (const d of ['.claude-plugin', '.agents', 'plugin', 'installer']) fs.cpSync(path.join(source, d), path.join(next, d), { recursive: true })
+  fs.writeFileSync(runtimeFile(next), JSON.stringify(runtime, null, 2))
+  const edit = (file, change) => {
+    const json = JSON.parse(fs.readFileSync(file, 'utf8'))
+    change(json.mcpServers.slidev)
+    fs.writeFileSync(file, JSON.stringify(json, null, 2))
+  }
+  edit(path.join(next, 'plugin', '.claude-plugin', 'plugin.json'), s => { s.command = runtime.node })
+  // Codex 는 플러그인을 자기 폴더에 복사해 씀. runtime.json 이 늘 지금 것이도록 서버는 app 의 것을 실행하게 함
+  edit(path.join(next, 'plugin', 'codex', 'mcp.json'), s => { s.command = runtime.node; s.args = [path.join(APP, 'plugin', 'server', 'mcp.js')] })
+
+  if (!fs.existsSync(APP) && fs.existsSync(old)) fs.renameSync(old, APP)   // 지난번에 바꿔 끼우다 멈춘 경우
+  try {
+    remove(old)
+    if (fs.existsSync(APP)) fs.renameSync(APP, old)
+    fs.renameSync(next, APP)
+  } catch (e) {
+    if (!fs.existsSync(APP) && fs.existsSync(old)) fs.renameSync(old, APP)
+    throw new Error(`새 버전으로 바꾸지 못했습니다. Claude와 ChatGPT 앱을 완전히 끝내고 다시 실행하세요. (${e.message})`)
+  }
+  fs.writeFileSync(path.join(ROOT, 'node-path'), runtime.node)
+}
+
+/** 지금 것과 바로 전 것만 남김. 열려 있는 앱이 이전 버전을 쓰고 있을 수 있음 */
+function cleanUp(runtimes) {
+  const keep = dir => name => runtimes.some(r => [r.modules, r.node].some(p => p.startsWith(path.join(dir, name) + path.sep)))
+  for (const dir of [RELEASES, path.join(ROOT, 'node')]) {
+    if (!fs.existsSync(dir)) continue
+    for (const name of fs.readdirSync(dir).filter(n => !keep(dir)(n))) try { remove(path.join(dir, name)) } catch { /* 윈도우에서 쓰는 중. 다음 설치 때 지움 */ }
+  }
+  try { remove(`${APP}.old`) } catch { /* 위와 같음 */ }
+}
+
+/** 예 · 아니요. 답할 사람이 없으면 null */
+async function ask(question) {
+  if (!process.stdin.isTTY) return null
+  const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout })
+  const answer = await new Promise(resolve => { rl.question(`${question} [y/N] `, resolve); rl.on('close', () => resolve('')) })
+  rl.close()
+  return /^(y|yes|예|네|ㅛ)$/i.test(answer.trim())
+}
+
+function backUp() {
+  const dir = path.join(ROOT, 'backups', new Date().toISOString().replace(/[:.]/g, '-'))
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+  for (const f of [...claude.configFiles, ...chatgpt.configFiles]) if (fs.existsSync(f)) fs.copyFileSync(f, path.join(dir, path.basename(f)))
+  return dir
+}
+
+async function install(nodeFile) {
+  const source = path.dirname(__dirname)
+  let previous = null
+  try { previous = JSON.parse(fs.readFileSync(runtimeFile(APP), 'utf8')) } catch { /* 처음 설치 */ }
+  const { release, runtime } = installRelease(source, JSON.parse(fs.readFileSync(nodeFile, 'utf8')))
+  try { installApp(source, runtime) } catch (e) { remove(release); throw e }
+
+  console.log('[5/5] 앱에 등록합니다.')
+  const backup = backUp()
+  const done = [], notes = []
+  for (const app of [claude, chatgpt]) {
+    if (!app.installed()) { notes.push(`${app.name} 앱이 없어 건너뛰었습니다. 앱을 설치한 뒤 같은 명령을 다시 실행하면 등록됩니다.`); continue }
+    try { app.register(APP); done.push(app.name) } catch (e) { notes.push(`${app.name}에 등록하지 못했습니다. ${e.message}`); continue }
+    for (const c of app.conflicts()) {
+      console.log(`\n${app.name}에 같은 일을 하는 ${c.label}이 이미 있습니다. 함께 두면 같은 도구가 두 벌 보여 AI가 엉뚱한 쪽을 부를 수 있습니다.`)
+      const yes = await ask(`${c.label}을 끊을까요? ${c.effect}`)
+      if (!yes) { notes.push(`${app.name}의 ${c.label}은 그대로 두었습니다.${yes === null ? ' 끊으려면 터미널에서 설치 명령을 다시 실행해 답하세요.' : ''}`); continue }
+      try { c.cut(); console.log('끊었습니다.') } catch (e) { notes.push(`${app.name}의 ${c.label}을 끊지 못했습니다. ${e.message}`) }
+    }
+  }
+  cleanUp([runtime, previous].filter(Boolean))
+
+  console.log(`\n설치했습니다: ${ROOT}`)
+  console.log(`앱 설정의 이전 사본: ${backup}`)
+  for (const n of notes) console.log(`- ${n}`)
+  if (done.length) console.log(`\n${done.join('와 ')} 앱을 완전히 끝냈다가 다시 열고, 새 대화에서 이렇게 말해 보세요: "세 쪽짜리 슬라이드를 만들어서 열어 줘"`)
+}
+
+function uninstall() {
+  backUp()
+  for (const app of [claude, chatgpt]) {
+    try { app.unregister() } catch (e) { console.log(`- ${app.name}: ${e.message}`) }
+  }
+  // 긴 경로가 많은 폴더는 여기서 지움. 실행 중인 전용 Node.js 가 든 나머지는 부른 스크립트가 지움
+  for (const d of ['releases', 'browsers', 'data', 'app']) remove(path.join(ROOT, d))
+}
+
+const [mode, arg] = process.argv.slice(2)
+Promise.resolve().then(() => (mode === 'uninstall' ? uninstall() : install(arg))).catch(e => {
+  console.error(`\n끝내지 못했습니다: ${e.message}`)
+  if (mode === 'install') console.error('이전에 설치한 것이 있으면 그대로 쓸 수 있습니다.')
+  process.exitCode = 1
+})

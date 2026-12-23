@@ -1,0 +1,14 @@
+{
+  "name": "hossam-slidev-for-ai",
+  "description": "Slidev 슬라이드 미리보기와 내보내기 플러그인",
+  "owner": {
+    "name": "leekh"
+  },
+  "plugins": [
+    {
+      "name": "slidev-for-ai",
+      "source": "./plugin",
+      "description": "마크다운 슬라이드(Slidev)를 Claude Code 안에서 미리 보고 내보냄"
+    }
+  ]
+}
