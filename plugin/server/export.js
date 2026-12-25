@@ -21,7 +21,7 @@ async function exportDeck(file, format, { password, overwrite } = {}) {
     const theme = await s.prepareTheme(file, root)
     const lines = await s.run('HTML 을 만들지 못했습니다', process.execPath, [path.join(s.HELPERS, 'build-html.js'), token({ entry: file, root, out, theme, slidevPath: pkg })], { cwd: root, env: s.slidevEnv(root) })
     const skipped = lines.filter(l => l.startsWith('SKIPPED ')).map(l => l.slice(8))
-    return { created: out, ...(skipped.length && { notIncluded: skipped }) }   // public 폴더 파일은 한 파일에 넣지 못함
+    return { created: out, ...(skipped.length && { notIncluded: skipped }) }   // public 폴더의 파일 가운데 덱이 / 경로로 쓰지 않은 것 등
   }
 
   // png 는 Slidev 가 폴더를 비우고 만들고, md 는 원본을 덮지 않게 하위 폴더로 보냄

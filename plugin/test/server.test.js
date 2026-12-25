@@ -80,6 +80,40 @@ test('내보내기', async () => {
   assert.match((await one.call('slidev_build', { file: b, format: 'html' })).error, /덮어써도/)
 })
 
+test('public 폴더의 그림을 / 경로로 쓴 덱도 HTML 한 파일로 만듦', async () => {
+  // 테마가 그림을 직접 읽는 경우: / 로 시작하는 경로를 디스크의 절대 경로로 읽음
+  deck('pub/theme/package.json', '{"name":"slidev-theme-t","version":"1.0.0"}')
+  deck('pub/theme/vite.config.mjs', `import { readFileSync } from 'node:fs'
+export default { plugins: [{ name: 't', apply: 'build', enforce: 'pre', load(id) { if (id.endsWith('.svg')) return 'export default ' + JSON.stringify('data:image/svg+xml;base64,' + readFileSync(id, 'base64')) } }] }`)
+  const svg = name => `<svg xmlns="http://www.w3.org/2000/svg"><title>${name}</title></svg>`
+  const names = ['img', 'md', 'css', 'cover', 'icon']
+  for (const name of names) deck(`pub/public/art/${name}.svg`, svg(name))
+  const p = deck('pub/p.md', `---
+theme: ./theme
+favicon: /art/icon.svg
+background: /art/cover.svg
+---
+
+<img src="/art/img.svg" />
+
+![](/art/md.svg)
+
+<style>
+h1 { background: url(/art/css.svg) }
+</style>
+`)
+  const r = await one.call('slidev_build', { file: p, format: 'html' })
+  assert.ok(!r.error, r.error)
+  assert.ok(!r.notIncluded?.some(f => f.includes('art')), String(r.notIncluded))
+  const html = fs.readFileSync(r.created[0], 'utf8')
+  for (const name of names) assert.ok(html.includes(Buffer.from(svg(name)).toString('base64')), name)
+  deck('secret.svg', svg('secret'))
+  for (const src of ['/art/none.svg', '/../../secret.svg']) {
+    const { error } = await one.call('slidev_build', { file: deck('pub/q.md', `# q\n\n<img src="${src}" />\n`), format: 'html' })
+    assert.ok(error?.includes(`파일을 찾지 못했습니다: ${src}`), error)
+  }
+})
+
 test('자모로 나뉜 한글 폴더(macOS)에서도 HTML 을 만듦', async () => {
   const f = path.join(tmp, '보고서'.normalize('NFD'), 'n.md')
   fs.mkdirSync(path.dirname(f)); fs.writeFileSync(f, '---\ntitle: n\n---\n\n# 제목 n\n')
