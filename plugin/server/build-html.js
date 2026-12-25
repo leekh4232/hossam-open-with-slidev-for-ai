@@ -2,7 +2,7 @@
 // The VS Code extension (extension.js, cli.js) and the plugins (export.js) run `node build-html.js <base64url JSON>` with cwd = project root.
 // It loads the @slidev/cli package the caller resolved for this project (info.slidevPath: the project's node_modules/@slidev/cli, else the global install), builds the deck with hash routing, no code splitting and every asset inlined, then moves the JS and CSS into index.html
 // and copies that one file to info.out. The result opens by double-click (file://), no server needed.
-// Exits 0 on success, 1 on failure. Prints "SKIPPED <file>" lines for build outputs that could not be inlined (public/ files).
+// Exits 0 on success, 1 on failure. Prints "SKIPPED <file>" lines for build outputs that could not be inlined (public/ files the deck does not load by a /path).
 const path = require('path')
 const fs = require('fs')
 const os = require('os')
@@ -83,6 +83,80 @@ const escapeGlobs = {
   },
 }
 
+const MIME = {
+  avif: 'image/avif', gif: 'image/gif', ico: 'image/x-icon', jpeg: 'image/jpeg', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', webp: 'image/webp',
+  mp3: 'audio/mpeg', mp4: 'video/mp4', webm: 'video/webm', otf: 'font/otf', ttf: 'font/ttf', woff: 'font/woff', woff2: 'font/woff2',
+}
+const isFile = f => Boolean(fs.statSync(f, { throwIfNoEntry: false })?.isFile())
+
+/** Vite plugin: inline the public/ files the deck loads by a /path ("/art/a.svg"). Vite leaves such a path as a URL, so the file stays
+ *  outside the HTML, and a theme with its own image loader reads it as a path from the disk root ("ENOENT … open '/art/a.svg'"). */
+function publicFiles({ userRoot, data }) {
+  const dir = path.join(userRoot, 'public')
+  const inlined = new Set()   // paths relative to public/
+
+  const inPublic = name => { const file = path.join(dir, name); return file.startsWith(dir + path.sep) && isFile(file) ? file : null }
+
+  /** The file in public/ for a /path. null: not ours to handle. Throws when the file is missing or outside public/. */
+  function find(url) {
+    const raw = url.replace(/[?#].*$/, '')
+    let name = raw
+    try { name = decodeURIComponent(name) } catch { /* a bare % in the name */ }
+    // "//host", "/@fs/…" and "/theme/…" (the public folder of a theme) are other kinds of address
+    if (!/^\/(?![/@]|theme\/)/.test(name) || !MIME[path.extname(name).slice(1).toLowerCase()]) return null
+    const file = inPublic(name)
+    if (file) {
+      inlined.add(path.relative(dir, file).normalize('NFC'))
+      return file
+    }
+    // Vite also passes full disk paths and paths from the deck folder through here: leave those as they are
+    if (!name.split('/').includes('..') && (isFile(raw) || isFile(path.join(userRoot, name)))) return null
+    throw new Error(`파일을 찾지 못했습니다: ${url} (덱 옆 public 폴더에 있어야 합니다)`)
+  }
+  function dataUri(url) {
+    const file = find(url)
+    return file && `data:${MIME[path.extname(file).slice(1).toLowerCase()]};base64,${fs.readFileSync(file, 'base64')}${url.match(/#.*$/)?.[0] ?? ''}`
+  }
+  /** Replace the /paths in frontmatter values, in place: layouts read them at run time, so Vite never sees them. */
+  function inlineValues(node) {
+    for (const [key, value] of Object.entries(node || {})) {
+      if (typeof value === 'string') node[key] = dataUri(value) || value
+      else if (value && typeof value === 'object') inlineValues(value)
+    }
+  }
+  inlineValues(data.headmatter.defaults)
+  for (const slide of data.slides) inlineValues(slide.frontmatter)
+
+  return {
+    inlined,
+    name: 'open-with-slidev:public-files',
+    enforce: 'pre',
+    // Images in Markdown and Vue templates are imports. With the real path, they are inlined the same way as "./a.svg".
+    resolveId: {
+      order: 'pre',
+      handler(id) {
+        const file = find(id)
+        return file && file.split(path.sep).join('/') + id.replace(/^[^?#]*/, '')
+      },
+    },
+    // Vite has turned url(/a.svg) into url(../a.svg), relative to assets/, and the favicon into "./a.svg".
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        const inline = (source, pattern) => source.toString().replace(pattern, (m, before, dots, url, after) => {
+          if (dots && !inPublic(decodeURI(url.replace(/[?#].*$/, '')))) return m   // a file Vite made, not one from public/
+          const uri = dataUri(url)
+          return uri ? before + uri + after : m
+        })
+        for (const [name, item] of Object.entries(bundle)) {
+          if (name.endsWith('.css')) item.source = inline(item.source, /(url\(\s*["']?)(\.\.)?(\/[^"')]+)(["']?\s*\))/g)
+          else if (name === 'index.html') item.source = inline(item.source, /(<link\b[^>]*\shref=")(\.)?(\/[^"]+)(")/g)
+        }
+      },
+    },
+  }
+}
+
 ;(async () => {
   // build() is not exported from @slidev/cli, so load its chunk file straight from the package's dist folder.
   if (!info.slidevPath) throw new Error('slidevPath missing: the caller must pass the @slidev/cli package folder')
@@ -95,18 +169,19 @@ const escapeGlobs = {
   const options = await resolveOptions({ entry: info.entry, theme: info.theme || undefined, routerMode: 'hash', base: './' }, 'build')
   options.data.config.routerMode = 'hash'   // file:// has no server to answer /2, /3 …
   options.data.config.download = false      // PDF export would need Playwright and a separate file
+  const publicPlugin = publicFiles(options)
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'slidev-html-'))
   try {
     await build(options, {
       base: './',
       logLevel: 'warn',
-      plugins: [escapeGlobs, singleFile],
+      plugins: [publicPlugin, escapeGlobs, singleFile],
       build: { outDir: tmp, emptyOutDir: true, assetsInlineLimit: () => true, cssCodeSplit: false },
     }, {})
     fs.copyFileSync(path.join(tmp, 'index.html'), info.out)
     const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])
-    for (const f of walk(tmp).map(f => path.relative(tmp, f))) if (!/^(index\.html|404\.html|_redirects)$/.test(f)) console.log(`SKIPPED ${f}`)
+    for (const f of walk(tmp).map(f => path.relative(tmp, f))) if (!/^(index\.html|404\.html|_redirects)$/.test(f) && !publicPlugin.inlined.has(f.normalize('NFC'))) console.log(`SKIPPED ${f}`)
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
