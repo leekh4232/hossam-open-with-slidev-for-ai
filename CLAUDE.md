@@ -14,7 +14,7 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 | `installer/update.js` | 자동 업데이트의 본체. 서버가 따로 띄우며, 새 릴리스 태그의 설치 스크립트를 실행함 |
 | `installer/apps.js` | Claude와 Codex를 찾아 등록 · 해제하고 충돌을 찾음 |
 | `runtime/` | 전용 폴더에 설치할 Slidev · 기본 테마 · Playwright의 고정 버전과 잠금 파일 |
-| `plugin/server/` | MCP 서버. VS Code 확장도 `mcp-core.js` · `build-html.js` · `encrypt.js` · `glob-fix.js` · `percent-fix.js` · `vite-cache.js` · `themes.json` · `decks.js`를 함께 씀 |
+| `plugin/server/` | MCP 서버. VS Code 확장도 `mcp-core.js` · `build-html.js` · `encrypt.js` · `glob-fix.js` · `percent-fix.js` · `export-timeout.js` · `vite-cache.js` · `themes.json` · `decks.js`를 함께 씀 |
 | `plugin/server/update.js` · `install-state.js` | 자동 업데이트를 띄우고 결과를 알림 · 전용 폴더의 잠금과 기록(`installer/`도 함께 씀) |
 | `plugin/server/feedback.js` · `feedback-page.js` | 「불편한 점 보내기」. 로그인과 이슈 등록 · 127.0.0.1 입력 페이지 |
 | `plugin/.claude-plugin/` · `hooks/` · `skills/` · `types/` | Claude 쪽 매니페스트, `/slidev-panel` 패널, 명령 |
@@ -94,7 +94,7 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 
 - Slidev · 테마 · Playwright: `runtime/package.json`을 고치고 그 폴더에서 `npm install --package-lock-only --ignore-scripts`로 잠금 파일을 다시 만듦. 잠금 파일에 든 패키지의 `engines`를 모아 `find-npm.js`의 조건과 README의 버전 안내를 맞춤
 - 전용 Node.js: 두 설치 스크립트의 버전과 SHA-256을 `https://nodejs.org/dist/<버전>/SHASUMS256.txt`의 값으로 함께 바꿈
-- Slidev를 올리면 `slidevEnv`(전역 설치 판정), `vite-cache.js`(캐시 위치), `build-html.js`(빌드 청크 이름)가 기대는 Slidev 내부 코드가 그대로인지 확인함
+- Slidev를 올리면 `slidevEnv`(전역 설치 판정), `vite-cache.js`(캐시 위치), `build-html.js`(빌드 청크 이름), `export-timeout.js`(내보내기 코드의 위치와 `page.goto` 줄)가 기대는 Slidev 내부 코드가 그대로인지 확인함
 - 플러그인: 두 `plugin.json`의 `version`을 같은 값으로 올리고 `CHANGELOG.md`의 `## [미배포]`를 버전과 날짜로 바꿈
 - 배포: 태그는 `v<버전>`이고 그 안의 `plugin.json` 버전과 같아야 함. 정식 릴리스로 공개하는 순간 자동 업데이트가 사용자에게 설치함
 

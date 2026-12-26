@@ -41,7 +41,7 @@ async function exportDeck(file, format, { password, overwrite } = {}) {
   try {
     const made = tmp ? path.join(tmp, 'plain.pdf') : out
     await s.run(`${format} 로 내보내지 못했습니다`, process.execPath,
-      [...s.slidevArgs(pkg, file, theme), 'export', path.relative(root, file), '--format', format, '--output', made, ...(ownTimeout ? [] : ['--timeout', String(TIMEOUT)]), ...(theme ? ['--theme', theme] : [])],
+      ['-r', path.join(s.HELPERS, 'export-timeout.js'), ...s.slidevArgs(pkg, file, theme), 'export', path.relative(root, file), '--format', format, '--output', made, ...(ownTimeout ? [] : ['--timeout', String(TIMEOUT)]), ...(theme ? ['--theme', theme] : [])],
       { cwd: root, env: { ...s.slidevEnv(root), OWS_PORT: `export-${slot}` } })
     if (tmp) {
       const dir = await s.npmInstall('PDF 비밀번호 도구(qpdf)를 내려받지 못했습니다', s.TOOLS_DIR, QPDF, QPDF_VERSION)
