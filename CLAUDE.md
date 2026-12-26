@@ -20,8 +20,8 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 | `plugin/.claude-plugin/` · `hooks/` · `skills/` · `types/` | Claude 쪽 매니페스트, `/slidev-panel` 패널, 명령 |
 | `plugin/.codex-plugin/` · `codex/` | Codex 쪽 매니페스트, MCP 설정, 스킬 |
 | `.claude-plugin/marketplace.json` · `.agents/plugins/marketplace.json` | 플러그인 목록(마켓) |
-| `docs/` | 소개 페이지(GitHub Pages). 명령과 필요한 앱은 README와 함께 고침. 용량 · 확인 범위 · 개인 정보는 README에만 둠 |
-| `docs/manual.html` · `manual.css` · `img/manual/` · `samples/` | 그림이 든 사용법 매뉴얼과 실습 파일. 명령, 메뉴 이름, 화면이 바뀌면 함께 고침. 그림은 macOS의 Claude Code에서 찍음 |
+| `apps/hossam-open-with-slidev-for-ai/` | 소개 페이지. 이 줄과 다음 줄의 파일은 [hossam-main](https://github.com/leekh4232/hossam-main) 저장소에 있고, 그 저장소의 `main`에 push하면 공개됨. 명령과 필요한 앱은 README와 함께 고침. 용량 · 확인 범위 · 개인 정보는 README에만 둠 |
+| `apps/hossam-open-with-slidev-for-ai/manual.html` · `manual.css` · `img/manual/` · `samples/` | 그림이 든 사용법 매뉴얼과 실습 파일. 명령, 메뉴 이름, 화면이 바뀌면 함께 고침. 그림은 macOS의 Claude Code에서 찍음 |
 
 ## 이름
 
@@ -88,7 +88,7 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 ## 도움말
 
 - 패널의 「도움말」 단추와 `slidev_help` 도구가 `plugin/server/mcp.js`의 `MANUAL` 주소 하나를 엶
-- `docs/manual.html`의 이름을 바꾸지 않음. 이미 설치된 버전의 도움말이 끊김
+- `apps/hossam-open-with-slidev-for-ai/manual.html`의 이름을 바꾸지 않음. 이미 설치된 버전의 도움말이 끊김
 
 ## 버전을 올릴 때
 

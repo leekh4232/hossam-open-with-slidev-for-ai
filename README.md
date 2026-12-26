@@ -2,7 +2,7 @@
 
 Claude와 ChatGPT 데스크톱 앱, Claude Code, Codex에서 "슬라이드 만들어 줘"라고 말하면, 마크다운 슬라이드를 [Slidev](https://sli.dev)로 띄우고 HTML · PDF · PPTX · PNG로 저장해 주는 플러그인입니다. VS Code나 옵시디언이 없어도 됩니다.
 
-[소개 페이지](https://leekh4232.github.io/hossam-open-with-slidev-for-ai/)에서 설치 명령을 복사할 수 있습니다. 처음이라면 [그림으로 보는 사용법](https://leekh4232.github.io/hossam-open-with-slidev-for-ai/manual.html)을 보며 따라 하세요.
+[소개 페이지](https://hossam.kr/apps/hossam-open-with-slidev-for-ai/)에서 설치 명령을 복사할 수 있습니다. 처음이라면 [그림으로 보는 사용법](https://hossam.kr/apps/hossam-open-with-slidev-for-ai/manual.html)을 보며 따라 하세요.
 
 > **Windows의 등록과, 데스크톱 앱 없이 Claude Code나 Codex에만 하는 등록은 아직 확인하지 못했습니다.** macOS에서는 Claude와 ChatGPT 앱에서 미리보기와 HTML · PDF 저장까지 확인했습니다. Windows에서는 설치와 제거만 확인했습니다. 슬라이드 도구가 보이지 않으면 [이슈](https://github.com/leekh4232/hossam-open-with-slidev-for-ai/issues)로 알려 주세요.
 
@@ -45,7 +45,7 @@ irm https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/m
 
 ## 사용법
 
-설치부터 발표까지 그림을 보며 따라 하는 실습은 [사용법 매뉴얼](https://leekh4232.github.io/hossam-open-with-slidev-for-ai/manual.html)에 있습니다.
+설치부터 발표까지 그림을 보며 따라 하는 실습은 [사용법 매뉴얼](https://hossam.kr/apps/hossam-open-with-slidev-for-ai/manual.html)에 있습니다.
 
 말로 요청하면 AI가 필요한 도구를 골라 씁니다. md 파일을 고치면 열어 둔 화면에 바로 반영됩니다.
 
@@ -58,7 +58,7 @@ Claude에서는 `/slidev-panel`을 입력하면 폴더 안의 슬라이드가 �
 
 ### 도움말
 
-`/slidev-panel` 아래쪽의 「도움말」을 누르면 [사용법 매뉴얼](https://leekh4232.github.io/hossam-open-with-slidev-for-ai/manual.html)이 기본 브라우저에 열립니다. 패널이 없는 ChatGPT와 Codex에서는 "슬라이드 도움말 열어 줘"라고 말합니다.
+`/slidev-panel` 아래쪽의 「도움말」을 누르면 [사용법 매뉴얼](https://hossam.kr/apps/hossam-open-with-slidev-for-ai/manual.html)이 기본 브라우저에 열립니다. 패널이 없는 ChatGPT와 Codex에서는 "슬라이드 도움말 열어 줘"라고 말합니다.
 
 ### 불편한 점 보내기
 
