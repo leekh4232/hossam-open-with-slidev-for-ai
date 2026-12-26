@@ -12,7 +12,7 @@ const update = require('./update.js')
 // Codex 는 플러그인 사본 폴더에서 서버를 띄움. 윈도우는 실행 중인 프로세스의 작업 폴더를 바꾸지 못하게 하므로, 업데이트가 그 폴더를 갈 수 있게 비켜남
 try { process.chdir(os.homedir()) } catch { /* 서버는 절대 경로만 씀 */ }
 
-const MANUAL = 'https://leekh4232.github.io/hossam-open-with-slidev-for-ai/manual.html'
+const MANUAL = 'https://hossam.kr/apps/hossam-open-with-slidev-for-ai/manual.html'
 
 /** 기본 브라우저에 띄움. 여는 명령이 실패하면 false */
 function openBrowser(url) {

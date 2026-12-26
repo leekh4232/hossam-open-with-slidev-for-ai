@@ -1,5 +1,11 @@
 # 변경 기록
 
+## [0.5.3] - 2026-12-26
+
+### 변경
+
+- 도움말이 여는 [사용법 매뉴얼](https://hossam.kr/apps/hossam-open-with-slidev-for-ai/manual.html)의 주소를 hossam.kr로 바꿈. 이전 주소는 곧 없어질 예정임
+
 ## [0.5.2] - 2026-12-26
 
 ### 수정
