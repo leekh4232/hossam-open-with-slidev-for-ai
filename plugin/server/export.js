@@ -31,7 +31,7 @@ async function exportDeck(file, format, { password, overwrite } = {}) {
     throw new s.ToolError(`${out} 폴더에 PNG 가 아닌 파일이 있습니다. 폴더를 비우고 다시 만들어도 되는지 사용자에게 확인한 뒤 overwrite: true 로 부르세요.`)
   }
   const theme = await s.prepareTheme(file, root)
-  const ownTimeout = /\btimeout\s*:/.test(s.frontmatter(fs.readFileSync(file, 'utf8')))   // 덱의 export.timeout. 명령의 값이 이를 덮음
+  const ownTimeout = s.hasTimeout(fs.readFileSync(file, 'utf8'))   // 덱의 export.timeout. 명령의 값이 이를 덮음
   if (format === 'md') fs.mkdirSync(path.dirname(out), { recursive: true })
 
   // 내보내기도 Vite 캐시를 쓰므로, 동시에 도는 다른 내보내기 · 미리보기와 겹치지 않는 캐시 이름을 차지함

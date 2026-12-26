@@ -117,6 +117,7 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 - 서버: 설치된 사본에서 `node --test ~/.slidev-for-ai/app/plugin/test/server.test.js`
 - 테마 경로: `node --test plugin/test/theme-path.test.js`. Windows의 경로 처리를 흉내 내며 Slidev를 띄우지 않음
 - 테마 받기: `node --test plugin/test/npm-install.test.js`. 가짜 npm을 쓰며 인터넷에 연결하지 않음
+- 내보내기 시간 제한의 판정: `node --test plugin/test/export-timeout.test.js`. Slidev를 띄우지 않음
 - 이름의 `%`: `node --test plugin/test/percent-names.test.js`. 요청 주소를 바로잡는 함수만 봄
 - 자동 업데이트: `node --test plugin/test/update.test.js`(macOS). 가짜 릴리스와 임시 사용자 폴더를 쓰며 인터넷에 연결하지 않음
 - 제거: `node --test plugin/test/uninstall.test.js`(macOS). 이 컴퓨터의 Claude와 Codex 실행 파일을 쓰지만 설정은 임시 폴더의 것임

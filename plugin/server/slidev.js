@@ -126,6 +126,17 @@ function frontmatterTheme(text) {
   const t = frontmatter(text).match(/^theme\s*:\s*(.+?)\s*$/m)
   return t ? t[1].replace(/\s+#.*$/, '').replace(/^['"]|['"]$/g, '') : null
 }
+/** 머리말에 Slidev 가 읽는 내보내기 시간 제한을 숫자로 적었는가. export: 바로 아래의 timeout 만 봄 (들여쓴 꼴과 { } 꼴) */
+function hasTimeout(text) {
+  const entry = frontmatter(text).split(/^(?=[^\s#])/m).find(e => /^(['"]?)export\1\s*:\s/.test(e))
+  if (!entry) return false
+  const value = entry.slice(entry.indexOf(':') + 1).replace(/(^|\s)#.*$/gm, '')
+  const flow = /^\s*\{/.test(value)
+  const indent = /^\s*\n( +)/.exec(value)?.[1]
+  if (!flow && !indent) return false
+  const own = flow ? value.replace('{', '').replace(/\{[^{}]*\}/g, '') : value   // 안쪽 { }는 다른 속성의 값
+  return new RegExp(`${flow ? '(?:^|,)\\s*' : `^${indent}`}(?:timeout\\s*:\\s|(['"])timeout\\1\\s*:)\\s*\\+?\\d[\\d.e]*\\s*(?:[,}]|$)`, 'm').test(own)
+}
 const isPathLike = v => /^(\.{1,2}[\\/]|[\\/]|[A-Za-z]:[\\/]|~)/.test(v)
 /** Slidev 에 넘기는 테마 경로. Slidev 는 / 가 있어야 경로로 보고, C:\테마 처럼 역슬래시만 있으면 잘못된 패키지 이름으로 봄 */
 const themePath = p => (process.platform === 'win32' ? p.replace(/\\/g, '/') : p)
@@ -170,4 +181,4 @@ async function prepareTheme(file, root) {
   return themePath(await npmInstall(`테마 '${entry.id}' 를 내려받지 못했습니다`, THEMES_DIR, entry.pkg, entry.version, ['vite@8.4.2']))
 }
 
-module.exports = { CATALOG, CLAIMS, DATA, HELPERS, RUNTIME, START_PORT, TOOLS_DIR, ToolError, alive, causeOf, claim, claimFile, diskPath, env, findRoot, findSlidev, frontmatter, frontmatterTheme, killTree, npmInstall, prepareTheme, readClaim, release, run, running, slidevArgs, slidevEnv }
+module.exports = { CATALOG, CLAIMS, DATA, HELPERS, RUNTIME, START_PORT, TOOLS_DIR, ToolError, alive, causeOf, claim, claimFile, diskPath, env, findRoot, findSlidev, frontmatterTheme, hasTimeout, killTree, npmInstall, prepareTheme, readClaim, release, run, running, slidevArgs, slidevEnv }
