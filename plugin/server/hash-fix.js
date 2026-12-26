@@ -15,12 +15,14 @@ const { pathToFileURL } = require('url')
 const { isMainThread } = require('worker_threads')
 
 const BAD = /[#?]/
+const PROJECT = /^(package\.json|pnpm-workspace\.yaml)$/   // Slidev allows files from the folder that has one of these, or else from the folder above the deck
 const clean = name => name.replace(/#/g, '＃').replace(/\?/g, '？')
 
 /** Module id of a slide without the characters Vite cannot read. Called from Slidev's code. */
 globalThis.owsSlideId = file => file.replace(/[^/\\]*$/, name => clean(name).replace(/['"]/g, '_'))
 
-/** Links dir under a path without "#" and "?". Returns [real folder, same folder under the new path], deepest first; none when dir has no such name. */
+/** Links dir under a path without "#" and "?". Returns [real folder, same folder under the new path] from dir up to the folder Slidev allows files from, deepest first;
+ *  none when dir has no such name. */
 function linkFolders(dir, home = os.homedir()) {
   const { root } = path.parse(dir)
   const names = dir.slice(root.length).split(path.sep)
@@ -31,9 +33,9 @@ function linkFolders(dir, home = os.homedir()) {
   const linkFile = (target, at) => {
     try { fs.symlinkSync(target, at, 'file') } catch (e) {
       if (e.code === 'EEXIST' && fs.lstatSync(at).isSymbolicLink()) return
-      // Windows links files only for administrators: copy the ones a deck names, again each time because a copy does not follow edits
+      // Windows links files only for administrators: copy the ones Slidev needs, again each time because a copy does not follow edits
       decks ??= fs.readdirSync(dir).filter(name => /\.md$/i.test(name)).map(name => fs.readFileSync(path.join(dir, name), 'utf8')).join('\n')
-      if (decks.includes(path.basename(target))) fs.copyFileSync(target, at)
+      if (PROJECT.test(path.basename(target)) || decks.includes(path.basename(target))) fs.copyFileSync(target, at)
     }
   }
   const pairs = []
@@ -44,6 +46,7 @@ function linkFolders(dir, home = os.homedir()) {
     let siblings = []
     try { siblings = fs.readdirSync(real, { withFileTypes: true }) } catch { /* a folder this user may not list */ }
     for (const s of siblings) if (s.name !== name) try { (s.isFile() ? linkFile : link)(path.join(real, s.name), path.join(alias, s.name)) } catch { /* a file this user may not read */ }
+    if (i && !pairs.length && (i === names.length - 1 || siblings.some(s => PROJECT.test(s.name)))) pairs.push([real, alias])
     real = path.join(real, name)
     alias = path.join(alias, clean(name))
     if (i === last) link(real, alias)
@@ -59,8 +62,10 @@ function useAlias(deck, theme) {
   const pairs = [path.dirname(path.resolve(deck)), path.isAbsolute(theme || '') ? path.resolve(theme) : ''].flatMap(dir => {
     try { return linkFolders(dir) } catch { return [] }   // no links on this disk: Vite prints its own warning about the folder name
   }).sort(([a], [b]) => b.length - a.length)
+  const inside = (p, dir) => p === dir || p.startsWith(dir + path.sep)
   const swap = p => {
-    const [real, alias] = (typeof p === 'string' && pairs.find(([real]) => p === real || p.startsWith(real + path.sep))) || []
+    if (typeof p !== 'string' || pairs.some(([, alias]) => inside(p, alias))) return p   // the links can be in the project themselves
+    const [real, alias] = pairs.find(([real]) => inside(p, real)) || []
     return real ? alias + p.slice(real.length) : p
   }
   const swapArg = arg => {
@@ -82,6 +87,7 @@ function useAlias(deck, theme) {
 const pairs = ${JSON.stringify(pairs.map(pair => pair.map(p => pathToFileURL(p).href)))}
 export async function resolve(specifier, context, nextResolve) {
   const result = await nextResolve(specifier, context)
+  if (pairs.some(([, alias]) => result.url.startsWith(alias + '/'))) return result
   const [real, alias] = pairs.find(([real]) => result.url.startsWith(real + '/')) || []
   return real ? { ...result, url: alias + result.url.slice(real.length) } : result
 }

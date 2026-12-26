@@ -36,6 +36,15 @@ test('# 이 든 폴더의 덱이 바깥 폴더의 파일을 부르면 읽고, �
   const outside = home => path.dirname(linkFolders(dir, path.join(tmp, home))[0][1])
   assert.strictEqual(fs.readFileSync(path.join(outside('링크'), '공통.md'), 'utf8'), '하나')
 
+  // Slidev 가 파일을 허용하는 폴더까지 바꿔야 바깥 그림이 막히지 않음: package.json 이 있는 폴더, 없으면 덱의 윗폴더
+  const top = dir => linkFolders(dir, path.join(tmp, '링크')).at(-1)[0]
+  assert.strictEqual(top(dir), tmp)
+  const deck = path.join(tmp, '과목', 'C# 자료', '1주')
+  fs.mkdirSync(deck, { recursive: true })
+  assert.strictEqual(top(deck), path.dirname(deck))
+  fs.writeFileSync(path.join(tmp, '과목', 'package.json'), '{}')
+  assert.strictEqual(top(deck), path.join(tmp, '과목'))
+
   const { symlinkSync } = fs
   t.mock.method(fs, 'symlinkSync', (target, at, type) => {
     if (type === 'file') throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
