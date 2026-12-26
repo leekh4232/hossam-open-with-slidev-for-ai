@@ -56,6 +56,10 @@ irm https://raw.githubusercontent.com/leekh4232/hossam-open-with-slidev-for-ai/m
 
 Claude에서는 `/slidev-panel`을 입력하면 폴더 안의 슬라이드가 옆 패널에 나오고, 버튼으로 열기 · 중지 · 내보내기를 할 수 있습니다.
 
+### 도움말
+
+`/slidev-panel` 아래쪽의 「도움말」을 누르면 [사용법 매뉴얼](https://leekh4232.github.io/hossam-open-with-slidev-for-ai/manual.html)이 기본 브라우저에 열립니다. 패널이 없는 ChatGPT와 Codex에서는 "슬라이드 도움말 열어 줘"라고 말합니다.
+
 ### 불편한 점 보내기
 
 "불편한 점 보내기 열어 줘"라고 말하거나 `/slidev-panel`의 「불편한 점 보내기」를 누르면 기본 브라우저에 입력 페이지가 열립니다. 제목과 내용을 직접 쓰고 전송을 누르면 이 저장소에 **공개 이슈**로 등록됩니다. AI가 대신 쓰거나 보내지 않습니다.
@@ -73,6 +77,7 @@ Claude에서는 `/slidev-panel`을 입력하면 폴더 안의 슬라이드가 �
 | `slidev_stop` | 덱 하나의 서버를 끕니다 |
 | `slidev_build` | 덱 옆에 `html` · `pdf` · `pptx` · `png` · `md`로 저장합니다. `all`은 HTML과 PDF를 함께 만듭니다 |
 | `slidev_themes` | 내장 테마 32종의 이름을 보여 줍니다 |
+| `slidev_help` | 사용법 매뉴얼을 기본 브라우저에 열고 주소를 돌려줍니다 |
 | `slidev_feedback` | 「불편한 점 보내기」 입력 페이지를 기본 브라우저에 엽니다 |
 
 ### 설정
