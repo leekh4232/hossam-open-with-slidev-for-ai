@@ -1,0 +1,92 @@
+/* 색 · 간격(tokens.css)과 바탕(base.css)은 Hossam Open with Slidev for VSCode 소개 페이지와 같은 파일임 */
+@import url("tokens.css");
+@import url("base.css");
+
+html { scroll-padding-top: var(--space-xl); }
+h1, h2, h3 { font-weight: 700; word-break: keep-all; }
+p, li, dt, dd, figcaption { word-break: keep-all; }
+h1 { max-width: 11ch; text-wrap: wrap; font-size: var(--text-h1); line-height: 1.1; letter-spacing: -0.04em; }
+h2 { max-width: 16ch; font-size: var(--text-h2); line-height: 1.18; letter-spacing: -0.035em; }
+h3 { font-size: var(--text-h3); line-height: 1.3; letter-spacing: -0.02em; }
+code { font-family: var(--font-outlier); font-size: 0.9em; overflow-wrap: anywhere; }
+figure, dl, dd { margin: 0; }
+.wrap { width: 100%; max-width: calc(var(--container) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
+.say { display: grid; gap: var(--space-sm); align-content: start; }
+.say h2 + p { margin-block-start: var(--space-sm); font-size: var(--text-lead); }
+
+.skip { position: fixed; inset-block-start: var(--space-xs); inset-inline-start: var(--space-xs); z-index: var(--z-toast); padding: var(--space-sm) var(--space-md); background: var(--color-accent); color: var(--color-accent-ink); transform: translateY(-200%); }
+.skip:focus { transform: none; }
+
+.top, .hero, .install { background: var(--color-field); color: var(--color-on-field); }
+.top :focus-visible, .hero :focus-visible, .install :focus-visible { outline-color: var(--color-accent); }
+.top .wrap { display: flex; justify-content: space-between; align-items: center; min-height: var(--bar); }
+.top a, .end a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; white-space: nowrap; }
+.top a:hover { color: var(--color-accent); }
+.top nav, .end nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
+.wordmark { font-family: var(--font-outlier); font-weight: 600; font-size: var(--text-md); }
+
+.hero { overflow: clip; padding-block: clamp(2rem, 5vw, 4.5rem) var(--space-2xl); }
+.hero > .wrap:first-child { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-xl); align-items: end; }
+.intro { display: grid; gap: var(--space-lg); }
+.intro p { font-size: var(--text-lead); color: var(--color-on-field-2); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
+.btn { display: inline-flex; align-items: center; min-height: 52px; padding-inline: var(--space-xl); border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-weight: 700; text-decoration: none; white-space: nowrap; transition: background-color var(--dur-micro) var(--ease-out); }
+.btn:hover { background: var(--color-accent-2); }
+.btn:active { transform: translateY(1px); }
+.more { display: inline-flex; align-items: center; min-height: 44px; }
+.more:hover { color: var(--color-accent); }
+
+/* 예시 슬라이드 세 장. 가운데가 가장 크고 높이가 서로 어긋남 */
+.stage { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 3fr); gap: var(--gap); align-items: start; width: 100%; max-width: 1680px; margin: var(--space-2xl) auto var(--space-lg); padding-inline: var(--gutter); }
+.stage figure:nth-child(1) { margin-block-start: clamp(4rem, 8vw, 7rem); }
+.stage figure:nth-child(3) { margin-block-start: 3rem; }
+.stage figure { display: flex; flex-direction: column-reverse; gap: var(--space-sm); }
+.stage img { width: 100%; border-radius: var(--radius-card); }
+.stage figcaption { padding-inline: var(--space-xs); color: var(--color-on-field-2); font-size: var(--text-sm); }
+.source { color: var(--color-on-field-2); font-size: var(--text-sm); }
+
+.ai { padding-block: var(--space-3xl); background: var(--color-accent); color: var(--color-accent-ink); }
+.ai .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); }
+.asks { display: grid; align-content: start; margin: 0; padding: 0; list-style: none; font-size: var(--text-h3); font-weight: 600; line-height: 1.4; }
+.asks li { padding-block: var(--space-md); border-block-start: 1px solid var(--color-accent-ink); }
+
+.export { display: grid; gap: var(--space-2xl); padding-block: var(--section); }
+.export dl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap); }
+.export dl div { display: grid; gap: var(--space-xs); padding-block-start: var(--space-md); border-block-start: 2px solid var(--color-ink); }
+.export dt { font-size: var(--text-h2); font-weight: 700; line-height: 1.2; letter-spacing: -0.04em; }
+
+.install { padding-block: var(--section); }
+.install .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); }
+.how { display: grid; gap: var(--space-xl); align-content: start; }
+.cmd { display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-lg); border-radius: var(--radius-card); background: var(--color-field-2); color: var(--color-on-field); font-size: var(--text-md); }
+.copy { flex-shrink: 0; min-height: 44px; padding-inline: var(--space-lg); border: 0; border-radius: var(--radius-inner); background: var(--color-on-field); color: var(--color-ink); font-weight: 600; cursor: pointer; }
+.copy:hover { background: var(--color-on-field-2); }
+.step { display: grid; gap: var(--space-sm); }
+.step ol, .step ul { display: grid; gap: var(--space-xs); margin: 0; padding-inline-start: 1.5em; }
+.install .step p { color: var(--color-on-field-2); }
+.install .step a:hover { color: var(--color-accent); }
+
+.cards { display: grid; gap: var(--space-2xl); padding-block-start: var(--section); }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.trio article { display: grid; gap: var(--space-md); align-content: start; padding: var(--space-xl); border-radius: var(--radius-card); background: var(--color-paper-2); }
+
+.remove { padding-block: var(--section); background: var(--color-paper-3); }
+.remove .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); }
+
+.end .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm) var(--space-xl); padding-block: var(--space-xl); font-size: var(--text-sm); }
+.end a:hover { text-decoration: underline; }
+
+@media (max-width: 60rem) {
+  .hero > .wrap:first-child, .ai .wrap, .install .wrap, .trio, .remove .wrap { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
+  .export dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .export dl div { grid-template-columns: 9rem minmax(0, 1fr); align-items: baseline; padding-block: var(--space-sm); border-block-start-width: 1px; }
+}
+@media (max-width: 44rem) {
+  .top nav a:not(:last-child, .keep) { display: none; }
+  .top .wordmark { white-space: normal; line-height: 1.2; }
+  .stage { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+  .stage figure:nth-child(n) { margin-block-start: 0; }
+  .stage img { border-radius: var(--radius-inner); }
+  .trio article { padding: var(--space-lg); }
+  .cmd { flex-direction: column; align-items: stretch; padding: var(--space-md); }
+}
