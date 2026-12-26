@@ -16,6 +16,7 @@ const { isMainThread } = require('worker_threads')
 
 const BAD = /[#?]/
 const PROJECT = /^(package\.json|pnpm-workspace\.yaml)$/   // Slidev allows files from the folder that has one of these, or else from the folder above the deck
+const same = name => name.normalize('NFC').toLowerCase()
 const clean = name => name.replace(/#/g, '＃').replace(/\?/g, '？')
 
 /** Module id of a slide without the characters Vite cannot read. Called from Slidev's code. */
@@ -39,13 +40,15 @@ function linkFolders(dir, home = os.homedir()) {
     }
   }
   const pairs = []
-  let real = root, alias = path.join(home, '.open-with-slidev', 'paths', crypto.createHash('sha1').update(names.slice(0, last + 1).join('/')).digest('hex').slice(0, 10))
+  let real = root, alias = path.join(home, '.open-with-slidev', 'paths', crypto.createHash('sha1').update(names.slice(0, last + 1).join('\0')).digest('hex').slice(0, 10))
   fs.mkdirSync(alias, { recursive: true })
   alias = fs.realpathSync.native(alias)
   names.slice(0, last + 1).forEach((name, i) => {
     let siblings = []
     try { siblings = fs.readdirSync(real, { withFileTypes: true }) } catch { /* a folder this user may not list */ }
-    for (const s of siblings) if (s.name !== name) try { (s.isFile() ? linkFile : link)(path.join(real, s.name), path.join(alias, s.name)) } catch { /* a file this user may not read */ }
+    // The disk can spell the folder differently: "c:\users" typed for "C:\Users", or a Korean name stored letter by letter (NFD). A link to it would lead out of the new path
+    const self = siblings.some(s => s.name === name) ? name : siblings.find(s => same(s.name) === same(name))?.name
+    for (const s of siblings) if (s.name !== self && s.name !== clean(name)) try { (s.isFile() ? linkFile : link)(path.join(real, s.name), path.join(alias, s.name)) } catch { /* a file this user may not read */ }
     if (i && !pairs.length && (i === names.length - 1 || siblings.some(s => PROJECT.test(s.name)))) pairs.push([real, alias])
     real = path.join(real, name)
     alias = path.join(alias, clean(name))

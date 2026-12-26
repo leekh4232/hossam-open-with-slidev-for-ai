@@ -26,6 +26,20 @@ test('# 이 든 폴더를 # 없는 경로로 열고, 바깥 폴더도 ../ 로 �
   }
 })
 
+test('폴더 이름의 대소문자나 한글 표기가 디스크와 달라도 # 없는 경로를 바깥에 만들고, 사용자의 폴더에는 아무것도 남기지 않음', { skip: process.platform === 'linux' && '이름을 글자 그대로 구분함' }, t => {
+  const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'hash-names-')))
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }))
+  const names = [['Lecture', 'lecture'], ...process.platform === 'darwin' ? [['강의'.normalize('NFD'), '강의']] : []]
+  for (const [disk, given] of names) {
+    const dir = path.join(tmp, disk, 'C# 수업')
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, 'a.txt'), 'a')
+    const [[, alias]] = linkFolders(path.join(tmp, given, 'C# 수업'), tmp)
+    assert.strictEqual(fs.readFileSync(path.join(alias, 'a.txt'), 'utf8'), 'a')
+    assert.deepStrictEqual(fs.readdirSync(path.join(tmp, disk)), ['C# 수업'])
+  }
+})
+
 test('# 이 든 폴더의 덱이 바깥 폴더의 파일을 부르면 읽고, 파일 링크를 만들 수 없으면(윈도우 일반 사용자) 부르는 파일만 복사함', t => {
   const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'hash-names-')))
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }))
