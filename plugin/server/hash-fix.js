@@ -27,14 +27,23 @@ function linkFolders(dir, home = os.homedir()) {
   const last = names.findLastIndex(name => BAD.test(name))
   if (last < 0) return []
   const link = (target, at) => { try { fs.symlinkSync(target, at, 'junction') } catch (e) { if (e.code !== 'EEXIST') throw e } }
+  let decks   // text of the decks in dir
+  const linkFile = (target, at) => {
+    try { fs.symlinkSync(target, at, 'file') } catch (e) {
+      if (e.code === 'EEXIST' && fs.lstatSync(at).isSymbolicLink()) return
+      // Windows links files only for administrators: copy the ones a deck names, again each time because a copy does not follow edits
+      decks ??= fs.readdirSync(dir).filter(name => /\.md$/i.test(name)).map(name => fs.readFileSync(path.join(dir, name), 'utf8')).join('\n')
+      if (decks.includes(path.basename(target))) fs.copyFileSync(target, at)
+    }
+  }
   const pairs = []
   let real = root, alias = path.join(home, '.open-with-slidev', 'paths', crypto.createHash('sha1').update(names.slice(0, last + 1).join('/')).digest('hex').slice(0, 10))
   fs.mkdirSync(alias, { recursive: true })
   alias = fs.realpathSync.native(alias)
   names.slice(0, last + 1).forEach((name, i) => {
     let siblings = []
-    try { siblings = fs.readdirSync(real) } catch { /* a folder this user may not list */ }
-    for (const s of siblings) if (s !== name) try { link(path.join(real, s), path.join(alias, s)) } catch { /* Windows links files only for administrators */ }
+    try { siblings = fs.readdirSync(real, { withFileTypes: true }) } catch { /* a folder this user may not list */ }
+    for (const s of siblings) if (s.name !== name) try { (s.isFile() ? linkFile : link)(path.join(real, s.name), path.join(alias, s.name)) } catch { /* a file this user may not read */ }
     real = path.join(real, name)
     alias = path.join(alias, clean(name))
     if (i === last) link(real, alias)

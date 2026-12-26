@@ -25,6 +25,31 @@ test('# 이 든 폴더를 # 없는 경로로 열고, 바깥 폴더도 ../ 로 �
   }
 })
 
+test('# 이 든 폴더의 덱이 바깥 폴더의 파일을 부르면 읽고, 파일 링크를 만들 수 없으면(윈도우 일반 사용자) 부르는 파일만 복사함', t => {
+  const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'hash-names-')))
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }))
+  const dir = path.join(tmp, 'C# 수업'), common = path.join(tmp, '공통.md')
+  fs.mkdirSync(dir)
+  fs.writeFileSync(path.join(dir, 'a.md'), '---\nsrc: ../공통.md\n---\n')
+  fs.writeFileSync(common, '하나')
+  fs.writeFileSync(path.join(tmp, '다른.md'), '')
+  const outside = home => path.dirname(linkFolders(dir, path.join(tmp, home))[0][1])
+  assert.strictEqual(fs.readFileSync(path.join(outside('링크'), '공통.md'), 'utf8'), '하나')
+
+  const { symlinkSync } = fs
+  t.mock.method(fs, 'symlinkSync', (target, at, type) => {
+    if (type === 'file') throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
+    symlinkSync(target, at, type)
+  })
+  for (const text of ['하나', '둘']) {   // 원본을 고치고 다시 열면 새 내용이 됨
+    fs.writeFileSync(common, text)
+    const at = outside('복사')
+    assert.strictEqual(fs.readFileSync(path.join(at, '공통.md'), 'utf8'), text)
+    assert.ok(!fs.existsSync(path.join(at, '다른.md')))
+  }
+  assert.strictEqual(fs.readFileSync(common, 'utf8'), '둘')
+})
+
 test('슬라이드 id 는 파일 이름만 바꾸고 폴더는 그대로 둠', () => {
   for (const [file, id] of [["/f'x/a #1's.md", "/f'x/a ＃1_s.md"], ['C:\\수업\\왜?.md', 'C:\\수업\\왜？.md'], ['/수업/50% a & b.md', '/수업/50% a & b.md']]) assert.strictEqual(globalThis.owsSlideId(file), id)
 })
