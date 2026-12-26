@@ -173,7 +173,10 @@ async function uninstall() {
   await waitForLock()   // 풀지 않음. 부른 스크립트가 폴더를 지울 때 함께 없어짐
   backUp()
   for (const app of [claude, chatgpt]) {
-    try { app.unregister() } catch (e) { console.log(`- ${app.name}: ${e.message}`) }
+    try {
+      const other = app.unregister(APP)
+      if (other) console.log(`- ${app.name}: 다른 설치본(${other})의 등록이라 지우지 않고 남겼습니다.`)
+    } catch (e) { console.log(`- ${app.name}: ${e.message}`) }
   }
   // 긴 경로가 많은 폴더는 여기서 지움. 실행 중인 전용 Node.js 가 든 나머지는 부른 스크립트가 지움
   for (const d of ['releases', 'browsers', 'data', 'app']) remove(path.join(ROOT, d))

@@ -37,6 +37,11 @@ function commands(name, npmFile) {
 const vscodeExtensions = id => ['.vscode', '.vscode-insiders'].flatMap(d => ls(path.join(HOME, d, 'extensions'))).filter(p => path.basename(p).startsWith(`${id}-`))
 /** 앱이 플러그인을 복사해 둔 폴더. 등록을 지워도 남음 */
 const removeCache = dir => fs.rmSync(path.join(dir, 'plugins', 'cache', MARKET), { recursive: true, force: true })
+/** 두 경로가 같은 폴더인가. Codex 는 링크를 푼 경로로, Claude 는 받은 그대로 적음 */
+function samePath(a, b) {
+  const [x, y] = [a, b].map(p => { try { return fs.realpathSync.native(p) } catch { return path.resolve(p) } })
+  return WIN ? x.toLowerCase() === y.toLowerCase() : x === y
+}
 const must = r => { if (!r.ok) throw new Error(r.why) }
 
 // VS Code 확장이 등록하는 이름과, 0.15 이하에서 쓰던 옛 이름
@@ -64,11 +69,14 @@ function findClaude() {
   }
   return claudeBin
 }
+/** 없는 파일은 빈 설정으로 봄 */
+function parseClaude(file) {
+  const text = read(file)
+  try { return text.trim() ? JSON.parse(text) : {} } catch { throw new Error(`설정 파일의 형식이 잘못돼 고치지 않았습니다: ${file}`) }
+}
 /** settings.json 을 고침. 읽을 수 없는 파일은 건드리지 않음 */
 function editClaudeSettings(change) {
-  const text = read(claudeSettings)
-  let settings
-  try { settings = text.trim() ? JSON.parse(text) : {} } catch { throw new Error(`설정 파일의 형식이 잘못돼 고치지 않았습니다: ${claudeSettings}`) }
+  const settings = parseClaude(claudeSettings)
   change(settings)
   const file = fs.existsSync(claudeSettings) ? fs.realpathSync(claudeSettings) : claudeSettings   // 링크로 관리하는 사람의 링크를 끊지 않게
   fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -76,6 +84,10 @@ function editClaudeSettings(change) {
   fs.renameSync(`${file}.slidev-for-ai`, file)
 }
 const claudePlugins = () => { try { return JSON.parse(read(claudeSettings)).enabledPlugins || {} } catch { return {} } }
+
+/** 이 이름의 마켓이 등록된 폴더들. 설정에 적힌 것과 Claude 가 등록을 마치고 적은 것 */
+const claudeMarkets = () => [parseClaude(claudeSettings).extraKnownMarketplaces, parseClaude(path.join(claudeDir, 'plugins', 'known_marketplaces.json'))]
+  .map(markets => markets?.[MARKET]).filter(Boolean).map(m => m.source?.path || m.installLocation || '알 수 없는 위치')
 
 const claude = {
   name: 'Claude',
@@ -94,7 +106,10 @@ const claude = {
       s.enabledPlugins = { ...s.enabledPlugins, [ID]: true }
     })
   },
-  unregister() {
+  /** dir 로 등록된 것만 지움. 다른 설치본의 등록이면 그대로 두고 그 폴더를 돌려줌 */
+  unregister(dir) {
+    const markets = claudeMarkets(), other = markets.find(m => !samePath(m, dir))
+    if (other || !markets.length) return other
     const bin = findClaude()
     if (bin) run(bin, ['plugin', 'marketplace', 'remove', MARKET])   // 이 마켓에서 설치한 플러그인도 함께 지워짐
     removeCache(claudeDir)
@@ -139,6 +154,8 @@ function findCodex() {
   return codexBin
 }
 const codexPlugins = () => { try { return JSON.parse(run(findCodex(), ['plugin', 'list', '--json']).out).installed } catch { return [] } }
+/** 이 이름의 마켓이 등록된 폴더 */
+const codexMarket = () => { try { return JSON.parse(run(findCodex(), ['plugin', 'marketplace', 'list', '--json']).out).marketplaces.find(m => m.name === MARKET).root } catch { return null } }
 
 const chatgpt = {
   name: 'ChatGPT(Codex)',
@@ -159,14 +176,16 @@ const chatgpt = {
     must(run(findCodex(), ['plugin', 'add', ID]))
     return true
   },
-  unregister() {
+  /** claude.unregister 와 같음 */
+  unregister(dir) {
     if (!read(codexConfig).includes(MARKET)) return
-    const bin = findCodex()
-    if (bin) {
+    const bin = findCodex(), market = bin && codexMarket()
+    if (market && !samePath(market, dir)) return market
+    if (market) {
       run(bin, ['plugin', 'remove', ID])
       run(bin, ['plugin', 'marketplace', 'remove', MARKET])
     }
-    if (read(codexConfig).includes(MARKET)) throw new Error(`등록을 지우지 못했습니다. ${codexConfig} 에서 이름에 ${MARKET} 이 든 항목을 지우세요.`)
+    if (read(codexConfig).includes(MARKET)) throw new Error(`등록을 지우지 못했습니다. ${codexConfig} 에서 ${MARKET} 의 경로가 ${dir} 이면 이름에 ${MARKET} 이 든 항목을 지우세요.`)
     removeCache(path.dirname(codexConfig))
   },
   conflicts() {
