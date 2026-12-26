@@ -24,7 +24,9 @@ const wasmPath = path.join(info.pkgDir, 'dist', 'qpdf.wasm')
     console.error('qpdf 가 암호화된 PDF 를 만들지 못했습니다.')
     process.exit(1)
   }
-  fs.writeFileSync(info.output, outBuf)
+  // 다 쓴 뒤에 이름을 바꿈: 디스크가 차거나 중간에 끊겨도 같은 이름의 이전 PDF 가 남음
+  const part = `${info.output}.part`
+  try { fs.writeFileSync(part, outBuf); fs.renameSync(part, info.output) } catch (e) { fs.rmSync(part, { force: true }); throw e }
   console.log(`DONE ${info.output} (${Math.round(outBuf.length / 1024)} KB, encrypted)`)
   process.exit(0)
 })().catch(e => { console.error(e && e.stack || e); process.exit(1) })

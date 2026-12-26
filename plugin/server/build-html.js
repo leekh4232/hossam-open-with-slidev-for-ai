@@ -13,7 +13,7 @@ const info = JSON.parse(Buffer.from(process.argv[2] || '', 'base64url').toString
 // NFD folder fails with 'RolldownError: The "fileName" ...'. Only the folder is resolved, so a symlinked .md keeps its own folder.
 if (process.platform === 'darwin') info.entry = path.join(fs.realpathSync.native(path.dirname(info.entry)), path.basename(info.entry))
 // Before Slidev is imported: without this, components are not found when the path has brackets ("[01] course").
-if (/[[\]]/.test(info.entry + (info.theme || ''))) require('./glob-fix.js')
+require('./glob-fix.js')
 // Themes that load grammar files from Slidev's dependencies (hossam's setup/shiki.ts) cannot resolve them from this
 // script's folder (the extension and the plugins ship without node_modules), so tell them where the @slidev/cli package is.
 if (info.slidevPath) process.env.SLIDEV_CLI_PATH = info.slidevPath

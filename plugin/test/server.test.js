@@ -125,6 +125,26 @@ test('이름에 % 가 든 덱도 다른 이름과 똑같이 내보냄', async ()
   for (const png of odd) assert.ok(png.equals(plain))
 })
 
+test('- 로 시작하는 이름, 링크한 md, src 에만 % 가 든 덱, theme: none 도 열고 내보냄', async () => {
+  const text = (theme = '') => `---\ntitle: t\n${theme}---\n\n# 제목\n\n<img src="./img/a.svg">\n`
+  deck('꼴/img/a.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="red"/></svg>')
+  deck('꼴/다른/원본.md', text()); deck('꼴/다른/img/a.svg', fs.readFileSync(path.join(tmp, '꼴/img/a.svg'), 'utf8')); deck('꼴/50% s.md', text())
+  const files = [deck('꼴/기준.md', text()), deck('꼴/-a.md', text()), deck('꼴/src.md', '---\nsrc: "./50% s.md"\n---\n'), deck('꼴/none.md', text('theme: none\n'))]
+  if (process.platform !== 'win32') { fs.symlinkSync('다른/원본.md', path.join(tmp, '꼴/link.md')); files.push(path.join(tmp, '꼴/link.md')) }
+  const pngs = []
+  for (const file of files) {
+    const r = await one.call('slidev_build', { file, format: 'png' })
+    assert.ok(!r.error, `${file}: ${r.error}`)
+    assert.deepEqual(r.created, [file.replace(/\.md$/, '-png')])
+    pngs.push(fs.readFileSync(path.join(r.created[0], '1.png')))
+    const opened = await one.call('slidev_open', { file })
+    assert.ok(!opened.error, `${file}: ${opened.error}`)
+    assert.ok(await up(opened.url))
+    await one.call('slidev_stop', { file })
+  }
+  files.forEach((file, i) => { if (!file.endsWith('none.md')) assert.ok(pngs[i].equals(pngs[0]), file) })
+})
+
 test('자모로 나뉜 한글 폴더(macOS)에서도 HTML 을 만듦', async () => {
   const f = path.join(tmp, '보고서'.normalize('NFD'), 'n.md')
   fs.mkdirSync(path.dirname(f)); fs.writeFileSync(f, '---\ntitle: n\n---\n\n# 제목 n\n')

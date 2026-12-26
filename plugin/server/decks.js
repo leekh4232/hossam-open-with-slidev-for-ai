@@ -7,7 +7,7 @@ const LIMIT_MS = 3000   // 홈 폴더처럼 큰 곳에서 열었을 때 패널�
 
 /** 슬라이드로 보이는가: 프런트매터가 있고, 그 안에 theme 이 있거나 뒤에 쪽 구분선(---)이 있음 */
 function looksLikeDeck(text) {
-  const m = text.match(/^﻿?---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/)
+  const m = text.match(/^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/)
   return Boolean(m) && (frontmatterTheme(text) !== null || /^---[ \t]*$/m.test(text.slice(m[0].length)))
 }
 /** { decks: [{ file, theme, deck }], partial }. 시간 안에 다 못 보면 partial 이 true */

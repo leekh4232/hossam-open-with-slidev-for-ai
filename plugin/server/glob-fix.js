@@ -4,7 +4,7 @@
 // class, no component is found, and <Callout> and the like stay unrendered in the preview, the HTML and the PDF.
 // This widens that escape to square brackets while the plugin's file is being loaded. If the plugin's code no longer has
 // that line, nothing is changed.
-// The callers preload this only when the deck or theme path has a bracket, so other projects load Slidev exactly as before.
+// Always preloaded: a bracket can also be in a theme path written in the deck. A path without one is not changed.
 // module.register, not module.registerHooks: the sync hooks break Slidev's CommonJS dependencies on Node 23.7.
 const { register } = require('module')
 

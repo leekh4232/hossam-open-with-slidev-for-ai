@@ -41,3 +41,10 @@ test('다른 운영체제에서는 경로를 바꾸지 않음', async () => {
   assert.equal(await themeOn('darwin', 'default'), bundled)
   assert.equal(await themeOn('darwin', 'seriph'), downloaded)
 })
+
+test('Slidev 가 스스로 읽는 값은 그대로 두고, 빈 값은 없는 것으로 봄', async () => {
+  for (const theme of ['none', 'themes/my', '@/themes/my', '../my', '"./a #1"']) assert.equal(await themeOn('darwin', theme), '', theme)
+  for (const theme of ['\ntitle: x', '""', '~', '# 설명\ntitle: x']) assert.equal(await themeOn('darwin', theme), 'C:\\themes\\my', theme)
+  assert.equal(await themeOn('darwin', 'seriph # 설명'), downloaded)
+  assert.equal(await themeOn('win32', '.\\my'), './my')
+})

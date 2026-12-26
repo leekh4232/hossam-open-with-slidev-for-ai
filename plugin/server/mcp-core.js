@@ -5,7 +5,7 @@ const path = require('path')
 const fs = require('fs')
 const CATALOG = require('./themes.json')
 const { findDecks } = require('./decks.js')
-const { ToolError } = require('./slidev.js')
+const { ToolError, cancelSignal, checkCancelled } = require('./slidev.js')
 
 const FORMATS = ['html', 'pdf', 'pptx', 'png', 'md', 'all']
 const STEPS = `1. Write the deck as a .md file (frontmatter with theme/title, slides separated by "---"). Built-in theme names: slidev_themes.
@@ -60,7 +60,10 @@ async function call(host, name, args) {
   if (name === 'slidev_open') return host.open(deck, { restart: args.restart === true, browser: args.browser === true })
   if (!FORMATS.includes(args.format)) throw new ToolError(`format 은 ${FORMATS.join(' · ')} 가운데 하나입니다.`)
   if (args.password && !['pdf', 'all'].includes(args.format)) throw new ToolError('password 는 format 이 pdf 나 all 일 때만 씁니다.')
-  const job = building.then(() => host.build(deck, args.format, { password: args.password, overwrite: args.overwrite === true }))
+  const job = building.then(() => {
+    checkCancelled()   // 차례를 기다리는 동안 취소됨
+    return host.build(deck, args.format, { password: args.password, overwrite: args.overwrite === true })
+  })
   building = job.catch(() => {})
   return job
 }
@@ -81,13 +84,20 @@ async function handle(host, tools, { method, params = {} }) {
 function start(host) {
   const tools = toolsOf(host)
   const send = msg => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...msg }) + '\n')
+  const calls = new Map()   // 답하지 않은 요청의 id → AbortController
   const shutdown = () => { host.close(); process.exit(0) }
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, shutdown)
   require('readline').createInterface({ input: process.stdin }).on('line', async line => {
     let msg
     try { msg = JSON.parse(line) } catch { return send({ id: null, error: { code: -32700, message: 'Parse error' } }) }
+    if (msg.method === 'notifications/cancelled') calls.get(msg.params?.requestId)?.abort()
     if (msg.id === undefined || !msg.method) return   // 알림에는 답하지 않음
-    try { send({ id: msg.id, result: await handle(host, tools, msg) }) } catch (e) { send({ id: msg.id, error: { code: e.code || -32603, message: e.message } }) }
+    const call = new AbortController()
+    calls.set(msg.id, call)
+    let answer
+    try { answer = { result: await cancelSignal.run(call.signal, () => handle(host, tools, msg)) } } catch (e) { answer = { error: { code: e.code || -32603, message: e.message } } }
+    calls.delete(msg.id)
+    if (!call.signal.aborted) send({ id: msg.id, ...answer })   // 취소한 요청에는 답하지 않음(MCP 규격)
   }).on('close', shutdown)
 }
 

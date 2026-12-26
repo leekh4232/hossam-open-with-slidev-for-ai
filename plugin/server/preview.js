@@ -52,7 +52,7 @@ function list() {
   return names.flatMap(name => {
     const c = s.readClaim(name)
     if (!c) return []
-    if (c.ready === undefined ? s.alive(c.pid) : isSlidev(c)) return [{ ...c, url: `http://localhost:${c.port}/` }]
+    if (c.ready === undefined ? !s.stale(name) : isSlidev(c)) return [{ ...c, url: `http://localhost:${c.port}/` }]
     s.release(name)
     return []
   })
@@ -75,7 +75,7 @@ function open(file, restart) {
 }
 async function start(file, restart) {
   let old = find(file)
-  while (old && !old.ready) { await sleep(500); old = find(file) }   // 다른 세션이 띄우는 중
+  while (old && !old.ready && !(old.ready === false && await answers(old.port))) { await sleep(500); old = find(file) }   // 다른 세션이 띄우는 중. 그 세션이 끊겨 기록만 남았으면 응답을 보고 씀
   if (old && !restart && await answers(old.port)) return { file, url: old.url, port: old.port }
 
   const root = s.findRoot(file)
@@ -92,7 +92,7 @@ async function start(file, restart) {
   fs.mkdirSync(path.dirname(logFile), { recursive: true })
   const log = fs.openSync(logFile, 'w')
   let ended = false
-  const child = spawn(process.execPath, [...s.slidevArgs(pkg, file, theme), path.relative(root, file), '--port', String(port), ...(theme ? ['--theme', theme] : [])],
+  const child = spawn(process.execPath, [...s.slidevArgs(pkg), s.entryArg(root, file), '--port', String(port), ...(theme ? ['--theme', theme] : [])],
     { cwd: root, stdio: ['ignore', log, log], detached: process.platform !== 'win32', windowsHide: true, env: { ...process.env, ...s.slidevEnv(root), NO_COLOR: '1', OWS_PORT: String(port) } })
   fs.closeSync(log)
   child.on('error', () => { ended = true }).on('exit', () => { ended = true; if (own.delete(port)) s.release(name) })

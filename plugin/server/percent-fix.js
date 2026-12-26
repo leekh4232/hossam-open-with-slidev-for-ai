@@ -2,7 +2,7 @@
 // Vite writes module URLs with "%" as it is, and the browser escapes everything else, so the deck "50% off.md" is requested as
 // "/50%%20off.md__slidev_1.md". Vite cannot decode that ("Malformed URI sequence"), and the page stays blank.
 // This escapes the stray "%" in each request before Vite reads it. File paths are not touched, so relative images keep working.
-// The callers preload this only when a path has "%", so other projects load Slidev exactly as before.
+// Always preloaded: a "%" can also be in a path written in the deck (theme:, src:). A URL without a stray "%" is not changed.
 const { Server } = require('http')
 const path = require('path')
 

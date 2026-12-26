@@ -2,9 +2,11 @@
 const path = require('path')
 const fs = require('fs')
 const os = require('os')
+const { AsyncLocalStorage } = require('async_hooks')
 const { spawn, spawnSync } = require('child_process')
 
 const CATALOG = require('./themes.json')
+const claims = require('./claims.js')
 const { alive } = require('./install-state.js')
 // 설치 프로그램(installer/setup.js)이 이 파일 옆에 쓰는 값: { modules, prefix, server, browsers, node, npm, data }. VS Code 확장이 이 코드를 함께 쓸 때는 파일이 없음
 const RUNTIME = fs.existsSync(path.join(__dirname, 'runtime.json')) ? require('./runtime.json') : null
@@ -62,15 +64,20 @@ function slidevEnv(root) {
   if (!RUNTIME) return {}
   return { npm_config_prefix: RUNTIME.prefix, ...(!findLocalPackage(root, 'playwright-chromium') && { PLAYWRIGHT_BROWSERS_PATH: RUNTIME.browsers }) }
 }
-/** Slidev 를 띄우는 node 인자. vite-cache.js 는 OWS_PORT 마다 Vite 캐시를 나누고, glob-fix.js 는 "[01] 과목" 같은 대괄호 경로에서 컴포넌트를, percent-fix.js 는 "50% 할인.md" 같은 이름의 덱을 찾게 함 */
-function slidevArgs(pkg, file, theme) {
-  const paths = file + theme
-  const preload = ['vite-cache.js', /[[\]]/.test(paths) && 'glob-fix.js', paths.includes('%') && 'percent-fix.js'].filter(Boolean)
-  return [...preload.flatMap(f => ['-r', path.join(HELPERS, f)]), path.join(pkg, 'bin', 'slidev.mjs')]
-}
+/** Slidev 를 띄우는 node 인자. vite-cache.js 는 OWS_PORT 마다 Vite 캐시를 나누고, glob-fix.js 는 "[01] 과목" 같은 대괄호 경로에서 컴포넌트를, percent-fix.js 는 "50% 할인.md" 같은 이름의 덱과 그림을 찾게 함 */
+const slidevArgs = pkg => [...['vite-cache.js', 'glob-fix.js', 'percent-fix.js'].flatMap(f => ['-r', path.join(HELPERS, f)]), path.join(pkg, 'bin', 'slidev.mjs')]
+/** Slidev 를 root 에서 돌릴 때 적는 덱 경로. "-" 로 시작하면 Slidev 가 옵션으로 읽어 ./ 를 붙임 */
+function entryArg(root, file) { const rel = path.relative(root, file); return rel.startsWith('-') ? `./${rel}` : rel }
 
-/** 디스크에 적힌 그대로의 경로. macOS 는 같은 한글 이름을 NFC · NFD 둘 다로 열어 주는데, Vite 는 디스크의 이름을 쓰므로 다르게 넘기면 HTML 을 만들지 못함 */
-const diskPath = p => (process.platform === 'darwin' ? fs.realpathSync.native(p) : path.resolve(p))
+/** 디스크에 적힌 그대로의 경로. macOS 는 같은 한글 이름을 NFC · NFD 둘 다로 열어 주는데, Vite 는 디스크의 이름을 쓰므로 다르게 넘기면 HTML 을 만들지 못함
+ *  링크한 md 는 원본으로 바꾸지 않음(결과는 링크 옆에 둠). Windows 는 앱마다 C:\ 와 c:\ 로 다르게 부르므로 하나로 맞춤 */
+function diskPath(p) {
+  if (process.platform === 'win32') return path.resolve(p).replace(/^[a-z]:/, drive => drive.toUpperCase())
+  if (process.platform !== 'darwin') return path.resolve(p)
+  if (!fs.lstatSync(p).isSymbolicLink() || fs.statSync(p).isDirectory()) return fs.realpathSync.native(p)
+  const dir = fs.realpathSync.native(path.dirname(p)), plain = name => name.normalize('NFC').toLowerCase()
+  return path.join(dir, fs.readdirSync(dir).find(name => plain(name) === plain(path.basename(p))))
+}
 
 // ---------- 자식 프로세스 ----------
 /** pid 와 그 아래 프로세스를 모두 끝냄. pid 는 detached 로 띄운 것이어야 함 (POSIX 는 프로세스 그룹으로 끝냄) */
@@ -79,17 +86,23 @@ function killTree(pid) {
   else try { process.kill(-pid, 'SIGTERM') } catch { /* 이미 끝남 */ }
 }
 const running = new Set()   // 돌고 있는 내보내기 · 설치의 pid
+const cancelSignal = new AsyncLocalStorage()   // 지금 하는 일의 AbortSignal. 앱이 요청을 취소하면 그 일이 띄운 명령을 끝냄
+function checkCancelled() { if (cancelSignal.getStore()?.aborted) throw new ToolError('취소했습니다') }
 /** 끝날 때까지 기다리는 명령. 성공하면 출력 줄들, 실패하면 "<what>: <원인>" 으로 던짐 */
 function run(what, command, args, opts = {}) {
+  checkCancelled()
   return new Promise((resolve, reject) => {
     // stdin 은 닫음: 표준 입력은 MCP 통신에 쓰이고, Slidev 가 질문하며 멈추는 것도 막음
     const child = spawn(command, args, { ...opts, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', windowsHide: true, env: { ...process.env, NO_COLOR: '1', ...opts.env } })
     let text = ''
     for (const s of [child.stdout, child.stderr]) s.setEncoding('utf8').on('data', d => { text += d })
     if (child.pid) running.add(child.pid)
+    const signal = cancelSignal.getStore(), stop = () => killTree(child.pid)
+    signal?.addEventListener('abort', stop)
     child.on('error', e => reject(new ToolError(`${what}: ${e.message}`)))
     child.on('close', code => {
       running.delete(child.pid)
+      signal?.removeEventListener('abort', stop)
       const lines = text.replace(/\x1b\[[0-9;]*m/g, '').split(/[\r\n]+/).map(l => l.trim()).filter(Boolean)
       code === 0 ? resolve(lines) : reject(new ToolError(`${what}: ${causeOf(lines) || `종료 코드 ${code}`}`))
     })
@@ -104,40 +117,21 @@ function causeOf(lines) {
 // ---------- 세션끼리 겹치지 않게 ----------
 // MCP 서버는 Claude 세션마다 따로 뜸. 포트 · 설치 같은 공용 자원은 DATA/claims/<이름>.json 을 배타적으로 만든 쪽이 가짐
 const CLAIMS = path.join(DATA, 'claims')
-const claimFile = name => path.join(CLAIMS, `${name}.json`)
-function readClaim(name) { try { return JSON.parse(fs.readFileSync(claimFile(name), 'utf8')) } catch { return null } }
-/** 이름을 차지하면 true. 주인 프로세스가 죽은 기록은 지우고 다시 시도함 */
-function claim(name, info = {}) {
-  fs.mkdirSync(CLAIMS, { recursive: true })
-  for (let i = 0; i < 2; i++) {
-    try { fs.writeFileSync(claimFile(name), JSON.stringify({ ...info, pid: process.pid }), { flag: 'wx' }); return true } catch (e) { if (e.code !== 'EEXIST') throw e }
-    const old = readClaim(name)
-    if (!old || alive(old.pid)) return false   // !old: 다른 세션이 쓰는 중
-    release(name)
-  }
-  return false
-}
-function release(name) { fs.rmSync(claimFile(name), { force: true }) }
+const { claim, claimFile, readClaim, release, stale } = claims(CLAIMS)
 
 // ---------- 테마 ----------
 /** 맨 위 프런트매터의 글. 없으면 '' */
-const frontmatter = text => (text.match(/^﻿?---\r?\n([\s\S]*?)\r?\n---/) || ['', ''])[1]
+const frontmatter = text => text.match(/^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
+/** 프런트매터의 theme 값. 없거나 비었으면(null, ~ 포함) null. 따옴표와 줄 끝 주석은 뗌 */
 function frontmatterTheme(text) {
-  const t = frontmatter(text).match(/^theme\s*:\s*(.+?)\s*$/m)
-  return t ? t[1].replace(/\s+#.*$/, '').replace(/^['"]|['"]$/g, '') : null
+  const raw = frontmatter(text).match(/^(['"]?)theme\1[ \t]*:[ \t]+(.*)$/m)?.[2] ?? ''
+  const quoted = raw.match(/^(['"])(.*?)\1/)
+  if (quoted) return quoted[2] || null
+  const value = raw.replace(/(^|\s)#.*$/, '').trim()
+  return /^(null|~)?$/i.test(value) ? null : value
 }
-/** 머리말에 Slidev 가 읽는 내보내기 시간 제한을 숫자로 적었는가. export: 바로 아래의 timeout 만 봄 (들여쓴 꼴과 { } 꼴) */
-function hasTimeout(text) {
-  const entry = frontmatter(text).split(/^(?=[^\s#])/m).find(e => /^(['"]?)export\1\s*:\s/.test(e))
-  if (!entry) return false
-  const value = entry.slice(entry.indexOf(':') + 1).replace(/(^|\s)#.*$/gm, '')
-  const flow = /^\s*\{/.test(value)
-  const indent = /^\s*\n( +)/.exec(value)?.[1]
-  if (!flow && !indent) return false
-  const own = flow ? value.replace('{', '').replace(/\{[^{}]*\}/g, '') : value   // 안쪽 { }는 다른 속성의 값
-  return new RegExp(`${flow ? '(?:^|,)\\s*' : `^${indent}`}(?:timeout\\s*:\\s|(['"])timeout\\1\\s*:)\\s*\\+?\\d[\\d.e]*\\s*(?:[,}]|$)`, 'm').test(own)
-}
-const isPathLike = v => /^(\.{1,2}[\\/]|[\\/]|[A-Za-z]:[\\/]|~)/.test(v)
+/** Slidev 가 폴더로 보는 테마 값인가 (./, ../, /, themes/내테마, @/themes/내테마, C:\). @로 시작하는 나머지는 npm 패키지 이름임 */
+const isPathLike = v => /^(\.|@[\\/])/.test(v) || (v[0] !== '@' && /[\\/]/.test(v))
 /** Slidev 에 넘기는 테마 경로. Slidev 는 / 가 있어야 경로로 보고, C:\테마 처럼 역슬래시만 있으면 잘못된 패키지 이름으로 봄 */
 const themePath = p => (process.platform === 'win32' ? p.replace(/\\/g, '/') : p)
 const themeCandidates = name => (name.startsWith('@') || name.startsWith('slidev-theme-') ? [name] : [`@slidev/theme-${name}`, `slidev-theme-${name}`])
@@ -151,7 +145,7 @@ function installed(dir, pkg) {
 async function npmInstall(what, dir, pkg, version, extra = []) {
   const target = path.join(dir, 'node_modules', pkg)
   if (installed(dir, pkg)) return target
-  while (!claim('npm')) await new Promise(r => setTimeout(r, 500))
+  while (!claim('npm')) { checkCancelled(); await new Promise(r => setTimeout(r, 500)) }
   try {
     if (installed(dir, pkg)) return target   // 기다리는 동안 다른 세션이 설치함
     fs.rmSync(target, { recursive: true, force: true })   // 받다가 끊긴 폴더가 있으면 npm 이 설치된 것으로 봄
@@ -167,6 +161,7 @@ async function prepareTheme(file, root) {
   const fm = frontmatterTheme(fs.readFileSync(file, 'utf8'))
   const name = fm || DEFAULT_THEME
   if (!name) return ''
+  if (name === 'none') return fm ? '' : name
   if (isPathLike(name)) return fm === themePath(name) ? '' : themePath(name)
   if (themeCandidates(name).some(c => findLocalPackage(path.dirname(file), c) || findLocalPackage(root, c))) return fm ? '' : name
   const entry = catalogEntry(name)
@@ -181,4 +176,4 @@ async function prepareTheme(file, root) {
   return themePath(await npmInstall(`테마 '${entry.id}' 를 내려받지 못했습니다`, THEMES_DIR, entry.pkg, entry.version, ['vite@8.4.2']))
 }
 
-module.exports = { CATALOG, CLAIMS, DATA, HELPERS, RUNTIME, START_PORT, TOOLS_DIR, ToolError, alive, causeOf, claim, claimFile, diskPath, env, findRoot, findSlidev, frontmatterTheme, hasTimeout, killTree, npmInstall, prepareTheme, readClaim, release, run, running, slidevArgs, slidevEnv }
+module.exports = { CATALOG, CLAIMS, DATA, HELPERS, RUNTIME, START_PORT, TOOLS_DIR, ToolError, alive, cancelSignal, causeOf, checkCancelled, claim, claimFile, diskPath, entryArg, env, findRoot, findSlidev, frontmatterTheme, killTree, npmInstall, prepareTheme, readClaim, release, run, running, slidevArgs, slidevEnv, stale }
