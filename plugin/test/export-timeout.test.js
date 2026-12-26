@@ -41,6 +41,28 @@ test('기본값을 찾지 못하면 --timeout 을 넘기고, 덱이나 명령에
   assert.strictEqual(limit({ deck: '---\nexport:\n  timeout: 300000\n---\n', env: { DECK_TIMEOUT: '300000' } }), 300000)
 })
 
+test('슬라이드를 찍기 전에 내용이 다 그려지기를 기다림', t => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'export-wait-')))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const file = path.join(root, 'node_modules', '@slidev', 'export', 'dist', 'index.mjs')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, `const slide = { waitFor: async () => {} }
+export async function go(no, pages, page) {
+  await slide.waitFor();
+}`)
+  const main = path.join(root, 'main.mjs')
+  fs.writeFileSync(main, `import { go } from './node_modules/@slidev/export/dist/index.mjs'
+const seen = []
+const el = child => ({ querySelector: () => child })
+const look = check => (slides, images) => { globalThis.document = { querySelectorAll: () => slides, images }; return check() }
+await go(1, [1], { waitForFunction: () => seen.push('쪽 하나') })
+await go('print', [], { waitForFunction: () => seen.push('쪽 없음') })
+await go('print', [1, 2], { waitForFunction: check => { const at = look(check); seen.push(at([], []), at([el({}), el(null)], []), at([el({})], [{ complete: false, loading: 'auto' }]), at([el({}), el({})], [{ complete: true }, { complete: false, loading: 'lazy' }])) } })
+console.log(JSON.stringify(seen))`)
+  const run = spawnSync(process.execPath, ['-r', HOOK, main, 'export'], { cwd: root, encoding: 'utf8' })
+  assert.strictEqual(run.stdout.trim(), '[false,false,false,true]', run.stderr)
+})
+
 test('export: 바로 아래에 숫자로 적은 timeout 만 덱의 제한으로 봄', () => {
   const has = front => [front, front.replace(/\n/g, '\r\n')].map(f => hasTimeout(`---\n${f}\n---\n`))
   for (const front of ['export:\n  format: pdf\n  timeout: 60000', 'export: # 설명\n\n# 설명\n    timeout: 6e4 # 1분', 'export: { timeout: 60000 }', 'export: {\n  a: { b: 1 },\n  timeout: 60000, # 1분\n}', 'export: {"timeout":60000}', '"export":\n  "timeout": 0']) assert.deepStrictEqual(has(front), [true, true], front)
