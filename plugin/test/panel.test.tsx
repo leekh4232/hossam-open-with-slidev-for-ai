@@ -24,6 +24,7 @@ function fake(on: any, { app = true, taken = false } = {}) {
     if (e.server === 'Claude_Browser') return app ? ok({}) : no('no browser')
     if (e.tool === 'slidev_list') return ok({ folder: '/work', open, partial: false, plugin: { version: '0.3.0', update: '자동 업데이트 켜짐' }, decks: [{ file: A, theme: 'bricks', deck: true }, { file: B, theme: '', deck: false }] })
     if (e.tool === 'slidev_open') { open = [{ file: args.file, url: 'http://localhost:3130/', ready: true }]; return ok({ file: args.file, url: 'http://localhost:3130/', port: 3130 }) }
+    if (e.tool === 'slidev_help') return { value: { content: [{ type: 'text', text: '사용법 페이지를 열었습니다' }], isError: false } }
     if (e.tool === 'slidev_stop') { open = []; return ok({ stopped: args.file }) }
     if (taken && !args.overwrite) return no('확인한 뒤 overwrite: true 로 부르세요.')
     return ok({ created: [args.file.replace('.md', `.${args.format}`)] })
@@ -68,6 +69,16 @@ test('앱 안의 브라우저가 없으면 기본 브라우저로 엶', async ($
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   await ui.press({ key: `open:${A}` })
   expect(calls.some(c => c.tool === 'slidev_open' && c.args.browser === true)).toBe(true)
+  await ui.unmount()
+})
+
+test('도움말은 사용법 페이지를 엶', async ($, on) => {
+  const calls = fake(on)
+  await start($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'help' })
+  expect(calls.some(c => c.tool === 'slidev_help')).toBe(true)
+  expect(await ui.find({ type: 'Text', text: /사용법 페이지를 열었습니다/ })).toBeDefined()
   await ui.unmount()
 })
 

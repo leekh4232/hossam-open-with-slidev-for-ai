@@ -1,5 +1,11 @@
 # 변경 기록
 
+## [0.5.0] - 2026-12-26
+
+### 추가
+
+- 도움말. `/slidev-panel`의 「도움말」 단추나 `slidev_help` 도구로 [사용법 매뉴얼](https://leekh4232.github.io/hossam-open-with-slidev-for-ai/manual.html)을 기본 브라우저에 엶
+
 ## [0.4.1] - 2026-12-25
 
 ### 수정

@@ -77,6 +77,10 @@ async function feedback($: EngineInterface) {
   await set($, { note })
 }
 
+async function help($: EngineInterface) {
+  await set($, { note: await call($, 'slidev_help', {}).catch(messageOf) })
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: COMMAND, description: '슬라이드 패널 열기: md 파일마다 열기 · 내보내기 · 중지 버튼' })
@@ -147,7 +151,10 @@ export const register: Register = on => {
           </Box>
         )}
         {v.note !== '' && <Text>{v.note}</Text>}
-        <Box><Button key="feedback" onPress={() => void feedback($)}>불편한 점 보내기</Button></Box>
+        <Box gap={1}>
+          <Button key="help" onPress={() => void help($)}>도움말</Button>
+          <Button key="feedback" onPress={() => void feedback($)}>불편한 점 보내기</Button>
+        </Box>
         {v.plugin.version !== '' && <Text dimColor size="footnote">{[`버전 ${v.plugin.version}`, v.plugin.update].filter(Boolean).join(' · ')}</Text>}
       </Box>
     )

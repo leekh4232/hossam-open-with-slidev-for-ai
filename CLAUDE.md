@@ -82,6 +82,11 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 - 페이지는 한 번 쓰는 값으로만 들어오고, 그 뒤의 요청은 열쇠 · `Host` · `Origin`이 모두 맞아야 함. 쿠키는 포트를 가리지 않아 쓰지 않음
 - 쓰던 글은 `data/feedback-draft.json`에 둠. 모든 대화가 함께 쓰므로 페이지는 `claims/feedback.json`을 차지한 대화 하나에서만 엶
 
+## 도움말
+
+- 패널의 「도움말」 단추와 `slidev_help` 도구가 `plugin/server/mcp.js`의 `MANUAL` 주소 하나를 엶
+- `docs/manual.html`의 이름을 바꾸지 않음. 이미 설치된 버전의 도움말이 끊김
+
 ## 버전을 올릴 때
 
 - Slidev · 테마 · Playwright: `runtime/package.json`을 고치고 그 폴더에서 `npm install --package-lock-only --ignore-scripts`로 잠금 파일을 다시 만듦. 잠금 파일에 든 패키지의 `engines`를 모아 `find-npm.js`의 조건과 README의 버전 안내를 맞춤

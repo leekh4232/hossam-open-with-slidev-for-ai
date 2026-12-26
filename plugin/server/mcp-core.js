@@ -1,6 +1,6 @@
 // Hossam Open with Slidev 의 MCP 서버 공통부 (stdio, 의존성 없음). 통신과 도구 정의는 여기 한 곳에만 둠
 // 쓰는 곳: server/mcp.js (Claude Code · Codex 플러그인, 미리보기 서버를 직접 띄움), VS Code 확장 저장소의 mcp.js (열린 창에 미리보기를 맡김)
-// host = { version, intro, browser, resolve(경로), list(), open(파일, 옵션), stop(파일), build(파일, 형식, 옵션), feedback(), notice(), about(), close() }. feedback 이 없으면 slidev_feedback 도구를 내놓지 않음. notice(도구 결과에 덧붙일 알림)와 about(slidev_list 에 넣을 버전 정보)은 없어도 됨. 결과에 error 가 있으면 실패로 알림
+// host = { version, intro, browser, resolve(경로), list(), open(파일, 옵션), stop(파일), build(파일, 형식, 옵션), feedback(), help(), notice(), about(), close() }. feedback 이나 help 가 없으면 slidev_feedback · slidev_help 도구를 내놓지 않음. notice(도구 결과에 덧붙일 알림)와 about(slidev_list 에 넣을 버전 정보)은 없어도 됨. 결과에 error 가 있으면 실패로 알림
 const path = require('path')
 const fs = require('fs')
 const CATALOG = require('./themes.json')
@@ -33,6 +33,7 @@ const toolsOf = host => [
   }, ['file', 'format']),
   tool('slidev_themes', 'List the built-in Slidev themes usable by name in the frontmatter ("theme: seriph"). They are downloaded on first use. A theme folder also works by path ("theme: ./my-theme").', {}, [], true),
   ...(host.feedback ? [tool('slidev_feedback', "Open the feedback page (불편한 점 보내기) in the user's default browser. The user writes the title and text there and presses send, which files a public GitHub issue about this plugin. Call only when the user asks to send feedback or report a problem with this plugin. Never write or send it for the user.")] : []),
+  ...(host.help ? [tool('slidev_help', "Open the illustrated user manual (도움말, 사용법) of this plugin in the user's default browser and return its URL. Call only when the user asks for help or the manual of this plugin.", {}, [], true)] : []),
 ]
 
 function deckPath(host, value) {
@@ -45,6 +46,7 @@ let building = Promise.resolve()   // 내보내기는 하나씩: 함께 돌리�
 async function call(host, name, args) {
   if (name === 'slidev_themes') return CATALOG.map(t => `${t.id} — ${t.description}`).join('\n')
   if (name === 'slidev_feedback') return host.feedback()
+  if (name === 'slidev_help') return host.help()
   if (name === 'slidev_list') {
     if (args.folder !== undefined && (typeof args.folder !== 'string' || !path.isAbsolute(args.folder))) throw new ToolError(`folder 는 절대 경로여야 합니다: ${args.folder}`)
     if (args.folder !== undefined && !fs.existsSync(args.folder)) throw new ToolError(`폴더가 없습니다: ${args.folder}`)
