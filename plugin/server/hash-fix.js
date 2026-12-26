@@ -68,14 +68,15 @@ function useAlias(deck, theme) {
     const [real, alias] = pairs.find(([real]) => inside(p, real)) || []
     return real ? alias + p.slice(real.length) : p
   }
+  const cwd = process.cwd()
   const swapArg = arg => {
-    const real = path.resolve(arg), alias = swap(real)
+    const real = path.resolve(cwd, arg), alias = swap(real)
     return alias === real ? arg : alias.replaceAll(path.sep, '/')   // Slidev takes "C:\\theme" for the name of a theme
   }
   if (!pairs.length) return swapArg
 
   // Whatever asks for the real path of a file must get the new path too
-  const { realpathSync, realpath } = fs, { native } = realpathSync, { realpath: promised } = fs.promises, cwd = process.cwd()
+  const { realpathSync, realpath } = fs, { native } = realpathSync, { realpath: promised } = fs.promises
   const withCallback = fn => (...args) => { const done = args.pop(); fn(...args, (e, p) => done(e, swap(p))) }
   fs.realpathSync = Object.assign((...args) => swap(realpathSync(...args)), { native: (...args) => swap(native(...args)) })
   fs.realpath = Object.assign(withCallback(realpath), { native: withCallback(realpath.native) })

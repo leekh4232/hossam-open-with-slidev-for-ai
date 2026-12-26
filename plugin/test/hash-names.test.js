@@ -4,6 +4,7 @@ const assert = require('node:assert')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
+const { spawnSync } = require('child_process')
 const { linkFolders } = require('../server/hash-fix.js')
 
 test('# 이 든 폴더를 # 없는 경로로 열고, 바깥 폴더도 ../ 로 찾음', t => {
@@ -57,6 +58,18 @@ test('# 이 든 폴더의 덱이 바깥 폴더의 파일을 부르면 읽고, �
     assert.ok(!fs.existsSync(path.join(at, '다른.md')))
   }
   assert.strictEqual(fs.readFileSync(common, 'utf8'), '둘')
+})
+
+test('Slidev 를 # 폴더의 바깥에서 실행해도(VS Code 의 작업 폴더) 덱을 찾음', t => {
+  const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'hash-names-')))
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }))
+  fs.mkdirSync(path.join(tmp, '덱', 'C# 수업'), { recursive: true })
+  fs.writeFileSync(path.join(tmp, '덱', 'C# 수업', 'a #1.md'), '# 글')
+  fs.writeFileSync(path.join(tmp, 'slidev.mjs'), `import fs from 'node:fs'; import path from 'node:path'
+const file = path.resolve(process.argv[2]); console.log(JSON.stringify([path.basename(path.dirname(file)), fs.readFileSync(file, 'utf8')]))`)
+  const { stdout, stderr } = spawnSync(process.execPath, ['-r', require.resolve('../server/hash-fix.js'), path.join(tmp, 'slidev.mjs'), path.join('C# 수업', 'a #1.md'), '--port', '3030'],
+    { cwd: path.join(tmp, '덱'), encoding: 'utf8', env: { ...process.env, HOME: tmp, USERPROFILE: tmp } })
+  assert.strictEqual(stdout.trim(), JSON.stringify(['C＃ 수업', '# 글']), stderr)
 })
 
 test('슬라이드 id 는 파일 이름만 바꾸고 폴더는 그대로 둠', () => {
