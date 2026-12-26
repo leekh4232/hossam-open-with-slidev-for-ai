@@ -82,7 +82,7 @@ figure, dl, dd { margin: 0; }
   .export dl div { grid-template-columns: 9rem minmax(0, 1fr); align-items: baseline; padding-block: var(--space-sm); border-block-start-width: 1px; }
 }
 @media (max-width: 44rem) {
-  .top nav a:not(:last-child) { display: none; }
+  .top nav a:not(:last-child, .keep) { display: none; }
   .top .wordmark { white-space: normal; line-height: 1.2; }
   .stage { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
   .stage figure:nth-child(n) { margin-block-start: 0; }

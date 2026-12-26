@@ -21,6 +21,7 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 | `plugin/.codex-plugin/` · `codex/` | Codex 쪽 매니페스트, MCP 설정, 스킬 |
 | `.claude-plugin/marketplace.json` · `.agents/plugins/marketplace.json` | 플러그인 목록(마켓) |
 | `docs/` | 소개 페이지(GitHub Pages). 명령과 필요한 앱은 README와 함께 고침. 용량 · 확인 범위 · 개인 정보는 README에만 둠 |
+| `docs/manual.html` · `manual.css` · `img/manual/` · `samples/` | 그림이 든 사용법 매뉴얼과 실습 파일. 명령, 메뉴 이름, 화면이 바뀌면 함께 고침. 그림은 macOS의 Claude Code에서 찍음 |
 
 ## 이름
 
