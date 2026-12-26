@@ -125,6 +125,25 @@ test('이름에 % 가 든 덱도 다른 이름과 똑같이 내보냄', async ()
   for (const png of odd) assert.ok(png.equals(plain))
 })
 
+test("# 과 ' 가 든 이름과 폴더의 덱과 테마도 똑같이 내보내고 엶", async () => {
+  const text = theme => `---\ntheme: "${theme}"\n---\n\n# 제목\n\n<Hi />\n\n<img src="./img/a.svg">\n`
+  const made = async (dir, theme, name) => {
+    deck(`${dir}/img/a.svg`, '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="red"/></svg>')
+    deck(`${dir}/components/Hi.vue`, '<template><b>부품</b></template>')
+    deck(`${theme}/package.json`, '{"name":"slidev-theme-t","version":"1.0.0"}')
+    deck(`${theme}/layouts/cover.vue`, '<template><div style="border: 20px solid blue"><slot /></div></template>')
+    const file = deck(`${dir}/${name}.md`, text(path.posix.relative(dir, theme)))
+    const r = await one.call('slidev_build', { file, format: 'png' })
+    assert.ok(!r.error, r.error)
+    return [file, fs.readFileSync(path.join(r.created[0], '1.png'))]
+  }
+  const [[, plain], [file, inHash], [, hashTheme]] = await Promise.all([made('해시/기준', '해시/테마1', 'a'), made('해시/C# 수업/1주', '해시/테마2', "a #1's"), made('해시/밖', '해시/F# 테마', 'a')])
+  assert.ok(inHash.equals(plain)); assert.ok(hashTheme.equals(plain))
+  const opened = await one.call('slidev_open', { file })
+  assert.ok(await up(opened.url))
+  await one.call('slidev_stop', { file })
+})
+
 test('- 로 시작하는 이름, 링크한 md, src 에만 % 가 든 덱, theme: none 도 열고 내보냄', async () => {
   const text = (theme = '') => `---\ntitle: t\n${theme}---\n\n# 제목\n\n<img src="./img/a.svg">\n`
   deck('꼴/img/a.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="red"/></svg>')

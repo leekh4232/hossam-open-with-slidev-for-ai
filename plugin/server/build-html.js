@@ -14,6 +14,10 @@ const info = JSON.parse(Buffer.from(process.argv[2] || '', 'base64url').toString
 if (process.platform === 'darwin') info.entry = path.join(fs.realpathSync.native(path.dirname(info.entry)), path.basename(info.entry))
 // Before Slidev is imported: without this, components are not found when the path has brackets ("[01] course").
 require('./glob-fix.js')
+// Same for a "#" in the path ("C# course")
+const { useAlias } = require('./hash-fix.js')
+const swapArg = useAlias(info.entry, info.theme)
+for (const key of ['entry', 'theme', 'slidevPath']) if (info[key]) info[key] = swapArg(info[key])
 // Themes that load grammar files from Slidev's dependencies (hossam's setup/shiki.ts) cannot resolve them from this
 // script's folder (the extension and the plugins ship without node_modules), so tell them where the @slidev/cli package is.
 if (info.slidevPath) process.env.SLIDEV_CLI_PATH = info.slidevPath

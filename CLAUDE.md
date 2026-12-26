@@ -14,7 +14,7 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 | `installer/update.js` | 자동 업데이트의 본체. 서버가 따로 띄우며, 새 릴리스 태그의 설치 스크립트를 실행함 |
 | `installer/apps.js` | Claude와 Codex를 찾아 등록 · 해제하고 충돌을 찾음 |
 | `runtime/` | 전용 폴더에 설치할 Slidev · 기본 테마 · Playwright의 고정 버전과 잠금 파일 |
-| `plugin/server/` | MCP 서버. VS Code 확장도 `build-html.js` · `encrypt.js` · `glob-fix.js` · `percent-fix.js` · `export-timeout.js` · `vite-cache.js` · `claims.js` · `themes.json`을 함께 씀 |
+| `plugin/server/` | MCP 서버. VS Code 확장도 `build-html.js` · `encrypt.js` · `glob-fix.js` · `percent-fix.js` · `hash-fix.js` · `export-timeout.js` · `vite-cache.js` · `claims.js` · `themes.json`을 함께 씀 |
 | `plugin/server/update.js` · `install-state.js` | 자동 업데이트를 띄우고 결과를 알림 · 전용 폴더의 잠금과 기록(`installer/`도 함께 씀) |
 | `plugin/server/feedback.js` · `feedback-page.js` | 「불편한 점 보내기」. 로그인과 이슈 등록 · 127.0.0.1 입력 페이지 |
 | `plugin/.claude-plugin/` · `hooks/` · `skills/` · `types/` | Claude 쪽 매니페스트, `/slidev-panel` 패널, 명령 |
@@ -120,6 +120,7 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 - 내보내기 시간 제한과 Vite 캐시의 자리: `node --test plugin/test/export-timeout.test.js plugin/test/vite-cache.test.js`. 가짜 Slidev를 씀
 - 내보내기의 결과 자리, 취소, 끊긴 기록: `node --test plugin/test/export-rules.test.js`. 가짜 Slidev를 씀
 - 이름의 `%`: `node --test plugin/test/percent-names.test.js`. 요청 주소를 바로잡는 함수만 봄
+- 이름의 `#` · `'` · `?`: `node --test plugin/test/hash-names.test.js`. 폴더를 대신할 링크와 슬라이드 id만 봄
 - 자동 업데이트: `node --test plugin/test/update.test.js`(macOS). 가짜 릴리스와 임시 사용자 폴더를 쓰며 인터넷에 연결하지 않음
 - 제거: `node --test plugin/test/uninstall.test.js`(macOS). 이 컴퓨터의 Claude와 Codex 실행 파일을 쓰지만 설정은 임시 폴더의 것임
 - 불편한 점 보내기: `node --test plugin/test/feedback.test.js`. 가짜 서버를 쓰며 GitHub에 연결하지 않음

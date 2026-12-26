@@ -64,8 +64,8 @@ function slidevEnv(root) {
   if (!RUNTIME) return {}
   return { npm_config_prefix: RUNTIME.prefix, ...(!findLocalPackage(root, 'playwright-chromium') && { PLAYWRIGHT_BROWSERS_PATH: RUNTIME.browsers }) }
 }
-/** Slidev 를 띄우는 node 인자. vite-cache.js 는 OWS_PORT 마다 Vite 캐시를 나누고, glob-fix.js 는 "[01] 과목" 같은 대괄호 경로에서 컴포넌트를, percent-fix.js 는 "50% 할인.md" 같은 이름의 덱과 그림을 찾게 함 */
-const slidevArgs = pkg => [...['vite-cache.js', 'glob-fix.js', 'percent-fix.js'].flatMap(f => ['-r', path.join(HELPERS, f)]), path.join(pkg, 'bin', 'slidev.mjs')]
+/** Slidev 를 띄우는 node 인자. vite-cache.js 는 OWS_PORT 마다 Vite 캐시를 나누고, glob-fix.js 는 "[01] 과목" 같은 대괄호 경로에서 컴포넌트를, percent-fix.js 는 "50% 할인.md" 같은 이름의 덱과 그림을, hash-fix.js 는 "C# 수업" 같은 폴더를 찾게 함 */
+const slidevArgs = pkg => [...['vite-cache.js', 'glob-fix.js', 'percent-fix.js', 'hash-fix.js'].flatMap(f => ['-r', path.join(HELPERS, f)]), path.join(pkg, 'bin', 'slidev.mjs')]
 /** Slidev 를 root 에서 돌릴 때 적는 덱 경로. "-" 로 시작하면 Slidev 가 옵션으로 읽어 ./ 를 붙임 */
 function entryArg(root, file) { const rel = path.relative(root, file); return rel.startsWith('-') ? `./${rel}` : rel }
 
@@ -134,6 +134,8 @@ function frontmatterTheme(text) {
 const isPathLike = v => /^(\.|@[\\/])/.test(v) || (v[0] !== '@' && /[\\/]/.test(v))
 /** Slidev 에 넘기는 테마 경로. Slidev 는 / 가 있어야 경로로 보고, C:\테마 처럼 역슬래시만 있으면 잘못된 패키지 이름으로 봄 */
 const themePath = p => (process.platform === 'win32' ? p.replace(/\\/g, '/') : p)
+/** 덱에 적은 테마 경로를 --theme 로 넘길 꼴로. # 이 든 폴더는 절대 경로로 받아야 hash-fix.js 가 바꿀 수 있음 */
+const pathTheme = (v, file) => themePath(/[#?]/.test(v) && v[0] !== '@' ? path.resolve(path.dirname(file), v) : v)
 const themeCandidates = name => (name.startsWith('@') || name.startsWith('slidev-theme-') ? [name] : [`@slidev/theme-${name}`, `slidev-theme-${name}`])
 const catalogEntry = name => CATALOG.find(t => t.id === name || themeCandidates(name).includes(t.pkg)) || null
 
@@ -162,7 +164,7 @@ async function prepareTheme(file, root) {
   const name = fm || DEFAULT_THEME
   if (!name) return ''
   if (name === 'none') return fm ? '' : name
-  if (isPathLike(name)) return fm === themePath(name) ? '' : themePath(name)
+  if (isPathLike(name)) return fm === pathTheme(name, file) ? '' : pathTheme(name, file)
   if (themeCandidates(name).some(c => findLocalPackage(path.dirname(file), c) || findLocalPackage(root, c))) return fm ? '' : name
   const entry = catalogEntry(name)
   if (!entry) {
