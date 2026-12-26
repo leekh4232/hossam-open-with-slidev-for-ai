@@ -1,6 +1,6 @@
 {
   "name": "slidev-for-ai",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "마크다운 슬라이드(Slidev)를 Codex에서 미리 보고 HTML · PDF · PPTX · PNG로 내보냄",
   "author": {
     "name": "leekh"

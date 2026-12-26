@@ -4,7 +4,7 @@ Claude와 ChatGPT 데스크톱 앱, Claude Code, Codex에서 "슬라이드 만�
 
 [소개 페이지](https://hossam.kr/apps/hossam-open-with-slidev-for-ai/)에서 설치 명령을 복사할 수 있습니다. 처음이라면 [그림으로 보는 사용법](https://hossam.kr/apps/hossam-open-with-slidev-for-ai/manual.html)을 보며 따라 하세요.
 
-> **Windows의 등록과, 데스크톱 앱 없이 Claude Code나 Codex에만 하는 등록은 아직 확인하지 못했습니다.** macOS에서는 Claude와 ChatGPT 앱에서 미리보기와 HTML · PDF 저장까지 확인했습니다. Windows에서는 설치와 제거만 확인했습니다. 슬라이드 도구가 보이지 않으면 [이슈](https://github.com/leekh4232/hossam-open-with-slidev-for-ai/issues)로 알려 주세요.
+> **Windows의 등록과, 데스크톱 앱 없이 Claude Code나 Codex에만 하는 등록은 아직 확인하지 못했습니다.** macOS에서는 Claude와 ChatGPT 앱에서 미리보기와 HTML · PDF 저장까지 확인했습니다. Windows에서는 설치와 제거, 미리보기와 HTML · PDF · PPTX · MD 저장을 확인했습니다. 슬라이드 도구가 보이지 않으면 [이슈](https://github.com/leekh4232/hossam-open-with-slidev-for-ai/issues)로 알려 주세요.
 
 ## 설치
 

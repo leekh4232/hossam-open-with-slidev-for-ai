@@ -114,6 +114,17 @@ h1 { background: url(/art/css.svg) }
   }
 })
 
+test('이름에 % 가 든 덱도 다른 이름과 똑같이 내보냄', async () => {
+  // 슬라이드를 찾지 못하면 시간 초과가 되거나 오류 화면이 찍힘
+  deck('%/img/a.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="red"/></svg>')
+  const [plain, ...odd] = await Promise.all(['기준', '50% 할인', '50%25'].map(async name => {
+    const r = await one.call('slidev_build', { file: deck(`%/${name}.md`, '---\ntitle: t\n---\n\n# 제목\n\n<img src="./img/a.svg">\n'), format: 'png' })
+    assert.ok(!r.error, r.error)
+    return fs.readFileSync(path.join(r.created[0], '1.png'))
+  }))
+  for (const png of odd) assert.ok(png.equals(plain))
+})
+
 test('자모로 나뉜 한글 폴더(macOS)에서도 HTML 을 만듦', async () => {
   const f = path.join(tmp, '보고서'.normalize('NFD'), 'n.md')
   fs.mkdirSync(path.dirname(f)); fs.writeFileSync(f, '---\ntitle: n\n---\n\n# 제목 n\n')

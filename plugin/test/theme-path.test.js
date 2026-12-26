@@ -15,6 +15,7 @@ fs.cpSync(path.join(__dirname, '../server'), server, { recursive: true })
 fs.writeFileSync(path.join(server, 'runtime.json'), JSON.stringify({ modules, data }))
 const bundled = path.join(modules, '@slidev/theme-default'), downloaded = path.join(data, 'themes/node_modules/@slidev/theme-seriph')
 for (const dir of [bundled, downloaded]) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'package.json'), '{}') }
+fs.writeFileSync(path.join(data, 'themes/package.json'), '{"dependencies":{"@slidev/theme-seriph":"1"}}')
 
 process.env.SLIDEV_DATA = ''
 process.env.SLIDEV_DEFAULT_THEME = 'C:\\themes\\my'

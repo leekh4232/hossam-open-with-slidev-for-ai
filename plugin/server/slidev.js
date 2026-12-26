@@ -62,9 +62,10 @@ function slidevEnv(root) {
   if (!RUNTIME) return {}
   return { npm_config_prefix: RUNTIME.prefix, ...(!findLocalPackage(root, 'playwright-chromium') && { PLAYWRIGHT_BROWSERS_PATH: RUNTIME.browsers }) }
 }
-/** Slidev 를 띄우는 node 인자. vite-cache.js 는 OWS_PORT 마다 Vite 캐시를 나누고, glob-fix.js 는 "[01] 과목" 같은 대괄호 경로에서 컴포넌트를 찾게 함 */
+/** Slidev 를 띄우는 node 인자. vite-cache.js 는 OWS_PORT 마다 Vite 캐시를 나누고, glob-fix.js 는 "[01] 과목" 같은 대괄호 경로에서 컴포넌트를, percent-fix.js 는 "50% 할인.md" 같은 이름의 덱을 찾게 함 */
 function slidevArgs(pkg, file, theme) {
-  const preload = ['vite-cache.js', ...(/[[\]]/.test(file + theme) ? ['glob-fix.js'] : [])]
+  const paths = file + theme
+  const preload = ['vite-cache.js', /[[\]]/.test(paths) && 'glob-fix.js', paths.includes('%') && 'percent-fix.js'].filter(Boolean)
   return [...preload.flatMap(f => ['-r', path.join(HELPERS, f)]), path.join(pkg, 'bin', 'slidev.mjs')]
 }
 
@@ -119,9 +120,10 @@ function claim(name, info = {}) {
 function release(name) { fs.rmSync(claimFile(name), { force: true }) }
 
 // ---------- 테마 ----------
+/** 맨 위 프런트매터의 글. 없으면 '' */
+const frontmatter = text => (text.match(/^﻿?---\r?\n([\s\S]*?)\r?\n---/) || ['', ''])[1]
 function frontmatterTheme(text) {
-  const m = text.match(/^﻿?---\r?\n([\s\S]*?)\r?\n---/)
-  const t = m && m[1].match(/^theme\s*:\s*(.+?)\s*$/m)
+  const t = frontmatter(text).match(/^theme\s*:\s*(.+?)\s*$/m)
   return t ? t[1].replace(/\s+#.*$/, '').replace(/^['"]|['"]$/g, '') : null
 }
 const isPathLike = v => /^(\.{1,2}[\\/]|[\\/]|[A-Za-z]:[\\/]|~)/.test(v)
@@ -130,14 +132,23 @@ const themePath = p => (process.platform === 'win32' ? p.replace(/\\/g, '/') : p
 const themeCandidates = name => (name.startsWith('@') || name.startsWith('slidev-theme-') ? [name] : [`@slidev/theme-${name}`, `slidev-theme-${name}`])
 const catalogEntry = name => CATALOG.find(t => t.id === name || themeCandidates(name).includes(t.pkg)) || null
 
-/** npm 패키지를 dir 에 설치함. pkgs 는 '이름@버전'으로 버전을 고정해 넘김. 여러 세션의 npm 이 같은 폴더를 동시에 건드리지 않게 하나씩 돌림 */
-async function npmInstall(what, dir, pkgs) {
+/** npm 이 dir 에 pkg 를 다 설치했는가. npm 은 모든 파일을 푼 뒤에 dir/package.json 에 적음. 패키지 폴더는 받는 중에도 있음 */
+function installed(dir, pkg) {
+  try { return pkg in JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).dependencies && fs.existsSync(path.join(dir, 'node_modules', pkg, 'package.json')) } catch { return false }
+}
+/** npm 패키지를 dir 에 설치하고 그 폴더를 돌려줌. 이미 있으면 그대로 씀. extra 는 함께 설치할 '이름@버전'. 여러 세션의 npm 이 같은 폴더를 동시에 건드리지 않게 하나씩 돌림 */
+async function npmInstall(what, dir, pkg, version, extra = []) {
+  const target = path.join(dir, 'node_modules', pkg)
+  if (installed(dir, pkg)) return target
   while (!claim('npm')) await new Promise(r => setTimeout(r, 500))
   try {
+    if (installed(dir, pkg)) return target   // 기다리는 동안 다른 세션이 설치함
+    fs.rmSync(target, { recursive: true, force: true })   // 받다가 끊긴 폴더가 있으면 npm 이 설치된 것으로 봄
     fs.mkdirSync(dir, { recursive: true })
     if (!fs.existsSync(path.join(dir, 'package.json'))) fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'open-with-slidev-cache', private: true }, null, 2))
     // legacy-peer-deps: 테마의 peer(@slidev/cli 등)를 끌어오지 않게. fetch-*: 느린 회선에서 끊기지 않게. ignore-scripts: 받은 패키지가 설치 중에 명령을 실행하지 못하게
-    await run(what, process.execPath, [RUNTIME.npm, 'install', '--save-exact', '--ignore-scripts', '--legacy-peer-deps', '--no-audit', '--no-fund', '--no-progress', '--fetch-retries=5', '--fetch-timeout=600000', ...pkgs], { cwd: dir })
+    await run(what, process.execPath, [RUNTIME.npm, 'install', '--save-exact', '--ignore-scripts', '--legacy-peer-deps', '--no-audit', '--no-fund', '--no-progress', '--fetch-retries=5', '--fetch-timeout=600000', `${pkg}@${version}`, ...extra], { cwd: dir })
+    return target
   } finally { release('npm') }
 }
 /** Slidev 에 --theme 로 넘길 값. ''이면 프런트매터나 Slidev 기본값을 그대로 씀. 내장 테마는 처음 쓸 때 내려받음 */
@@ -155,10 +166,8 @@ async function prepareTheme(file, root) {
   }
   const bundled = runtimePackage(entry.pkg)   // 기본 테마는 함께 설치돼 있음
   if (bundled) return themePath(bundled)
-  const dir = path.join(THEMES_DIR, 'node_modules', entry.pkg)
   // vite 는 vite.config 를 가진 테마(neversink 등)가 필요로 함
-  if (!fs.existsSync(path.join(dir, 'package.json'))) await npmInstall(`테마 '${entry.id}' 를 내려받지 못했습니다`, THEMES_DIR, [`${entry.pkg}@${entry.version}`, 'vite@8.4.2'])
-  return themePath(dir)
+  return themePath(await npmInstall(`테마 '${entry.id}' 를 내려받지 못했습니다`, THEMES_DIR, entry.pkg, entry.version, ['vite@8.4.2']))
 }
 
-module.exports = { CATALOG, CLAIMS, DATA, HELPERS, RUNTIME, START_PORT, TOOLS_DIR, ToolError, alive, causeOf, claim, claimFile, diskPath, env, findRoot, findSlidev, frontmatterTheme, killTree, npmInstall, prepareTheme, readClaim, release, run, running, slidevArgs, slidevEnv }
+module.exports = { CATALOG, CLAIMS, DATA, HELPERS, RUNTIME, START_PORT, TOOLS_DIR, ToolError, alive, causeOf, claim, claimFile, diskPath, env, findRoot, findSlidev, frontmatter, frontmatterTheme, killTree, npmInstall, prepareTheme, readClaim, release, run, running, slidevArgs, slidevEnv }
