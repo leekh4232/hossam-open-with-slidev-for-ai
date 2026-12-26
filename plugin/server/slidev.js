@@ -125,6 +125,8 @@ function frontmatterTheme(text) {
   return t ? t[1].replace(/\s+#.*$/, '').replace(/^['"]|['"]$/g, '') : null
 }
 const isPathLike = v => /^(\.{1,2}[\\/]|[\\/]|[A-Za-z]:[\\/]|~)/.test(v)
+/** Slidev 에 넘기는 테마 경로. Slidev 는 / 가 있어야 경로로 보고, C:\테마 처럼 역슬래시만 있으면 잘못된 패키지 이름으로 봄 */
+const themePath = p => (process.platform === 'win32' ? p.replace(/\\/g, '/') : p)
 const themeCandidates = name => (name.startsWith('@') || name.startsWith('slidev-theme-') ? [name] : [`@slidev/theme-${name}`, `slidev-theme-${name}`])
 const catalogEntry = name => CATALOG.find(t => t.id === name || themeCandidates(name).includes(t.pkg)) || null
 
@@ -143,7 +145,7 @@ async function prepareTheme(file, root) {
   const fm = frontmatterTheme(fs.readFileSync(file, 'utf8'))
   const name = fm || DEFAULT_THEME
   if (!name) return ''
-  if (isPathLike(name)) return fm ? '' : name
+  if (isPathLike(name)) return fm === themePath(name) ? '' : themePath(name)
   if (themeCandidates(name).some(c => findLocalPackage(path.dirname(file), c) || findLocalPackage(root, c))) return fm ? '' : name
   const entry = catalogEntry(name)
   if (!entry) {
@@ -152,11 +154,11 @@ async function prepareTheme(file, root) {
       : 'slidev_themes 의 이름을 쓰거나, 테마 폴더를 경로(./my-theme)로 적으세요.'}`)
   }
   const bundled = runtimePackage(entry.pkg)   // 기본 테마는 함께 설치돼 있음
-  if (bundled) return bundled
+  if (bundled) return themePath(bundled)
   const dir = path.join(THEMES_DIR, 'node_modules', entry.pkg)
   // vite 는 vite.config 를 가진 테마(neversink 등)가 필요로 함
   if (!fs.existsSync(path.join(dir, 'package.json'))) await npmInstall(`테마 '${entry.id}' 를 내려받지 못했습니다`, THEMES_DIR, [`${entry.pkg}@${entry.version}`, 'vite@8.4.2'])
-  return dir
+  return themePath(dir)
 }
 
 module.exports = { CATALOG, CLAIMS, DATA, HELPERS, RUNTIME, START_PORT, TOOLS_DIR, ToolError, alive, causeOf, claim, claimFile, diskPath, env, findRoot, findSlidev, frontmatterTheme, killTree, npmInstall, prepareTheme, readClaim, release, run, running, slidevArgs, slidevEnv }

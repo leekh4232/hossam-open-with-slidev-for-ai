@@ -115,6 +115,7 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 
 - 병합 전 가지의 설치: 환경 변수 `SLIDEV_FOR_AI_REF`에 가지 이름을 넣고 그 가지의 `install.sh`를 실행함
 - 서버: 설치된 사본에서 `node --test ~/.slidev-for-ai/app/plugin/test/server.test.js`
+- 테마 경로: `node --test plugin/test/theme-path.test.js`. Windows의 경로 처리를 흉내 내며 Slidev를 띄우지 않음
 - 자동 업데이트: `node --test plugin/test/update.test.js`(macOS). 가짜 릴리스와 임시 사용자 폴더를 쓰며 인터넷에 연결하지 않음
 - 제거: `node --test plugin/test/uninstall.test.js`(macOS). 이 컴퓨터의 Claude와 Codex 실행 파일을 쓰지만 설정은 임시 폴더의 것임
 - 불편한 점 보내기: `node --test plugin/test/feedback.test.js`. 가짜 서버를 쓰며 GitHub에 연결하지 않음
