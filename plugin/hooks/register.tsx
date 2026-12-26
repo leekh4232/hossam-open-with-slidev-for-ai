@@ -32,6 +32,8 @@ async function refresh($: EngineInterface) {
 
 /** 파일 하나의 일을 하고 결과를 패널 아래 줄에 적음 */
 async function work($: EngineInterface, file: string, doing: string, job: () => Promise<string>) {
+  // 누른 단추가 사라지면 선택이 옆의 '내보내기'로 밀려 목록이 저절로 펼쳐지므로, 일하는 동안에도 남는 단추로 먼저 옮김
+  try { await $.ui.focus({ requestId: PANE, key: `open:${file}` }) } catch { /* 옮기지 못해도 일은 함 */ }
   await update($, view, v => ({ ...v, busy: { ...v.busy, [file]: doing }, jobs: v.jobs + 1, note: '', confirm: null }))
   let note: string
   try { note = await job() } catch (e) { note = messageOf(e) }
@@ -127,7 +129,7 @@ export const register: Register = on => {
               <Text weight="semibold" wrap="truncate-middle">{base(d.file)}</Text>
               {where(d) !== '' && <Text dimColor size="footnote" wrap="truncate-middle">{where(d)}</Text>}
               {live && <Text color="success" size="footnote">{live.ready ? live.url : '여는 중'}</Text>}
-              {busy !== undefined ? <Text dimColor>{busy}…</Text> : (
+              {busy !== undefined ? <Box><Button key={`open:${d.file}`} dimColor onPress={() => {}}>{`${busy}…`}</Button></Box> : (
                 <Box gap={1}>
                   <Button key={`open:${d.file}`} onPress={() => void open($, d.file)}>{live ? '보기' : '열기'}</Button>
                   {live && <Button key={`stop:${d.file}`} onPress={() => void stop($, d.file)}>중지</Button>}

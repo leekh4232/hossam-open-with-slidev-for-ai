@@ -8,7 +8,7 @@ const PANE = {
 const A = '/work/보고서/매출.md', B = '/work/README.md'
 
 /** 서버와 엔진을 흉내 내고, 받은 도구 호출을 모음 */
-function fake(on: any, { app = true, taken = false } = {}) {
+function fake(on: any, { app = true, taken = false, building = Promise.resolve() } = {}) {
   const calls: any[] = []
   let open: any[] = []
   const ok = (v: unknown) => ({ value: { content: [{ type: 'text', text: JSON.stringify(v) }], isError: false } })
@@ -18,7 +18,7 @@ function fake(on: any, { app = true, taken = false } = {}) {
   on('session.root', () => ({ value: '/work' }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('mcp.connect', () => ({ value: { isConnected: true, server: 'plugin:slidev-for-ai:slidev' } }))
-  on('mcp.call', (_: any, e: any) => {
+  on('mcp.call', async (_: any, e: any) => {
     calls.push(e)
     const args = e.args ?? {}
     if (e.server === 'Claude_Browser') return app ? ok({}) : no('no browser')
@@ -26,6 +26,7 @@ function fake(on: any, { app = true, taken = false } = {}) {
     if (e.tool === 'slidev_open') { open = [{ file: args.file, url: 'http://localhost:3130/', ready: true }]; return ok({ file: args.file, url: 'http://localhost:3130/', port: 3130 }) }
     if (e.tool === 'slidev_help') return { value: { content: [{ type: 'text', text: '사용법 페이지를 열었습니다' }], isError: false } }
     if (e.tool === 'slidev_stop') { open = []; return ok({ stopped: args.file }) }
+    await building
     if (taken && !args.overwrite) return no('확인한 뒤 overwrite: true 로 부르세요.')
     return ok({ created: [args.file.replace('.md', `.${args.format}`)] })
   })
@@ -79,6 +80,20 @@ test('도움말은 사용법 페이지를 엶', async ($, on) => {
   await ui.press({ key: 'help' })
   expect(calls.some(c => c.tool === 'slidev_help')).toBe(true)
   expect(await ui.find({ type: 'Text', text: /사용법 페이지를 열었습니다/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('내보내는 동안에도 그 파일의 첫 단추가 남음', async ($, on) => {
+  let finish = () => {}
+  fake(on, { building: new Promise<void>(done => { finish = done }) })
+  await start($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const exporting = ui.select({ key: `export:0:${A}`, value: 'html' })
+  while (!(await ui.find({ type: 'Button', text: /HTML 만드는 중/ }))) await new Promise(r => setTimeout(r, 5))
+  expect((await ui.find({ type: 'Button', text: /HTML 만드는 중/ }))?.key).toBe(`open:${A}`)
+  finish()
+  await exporting
+  expect(await ui.find({ type: 'Text', text: /저장됨/ })).toBeDefined()
   await ui.unmount()
 })
 
