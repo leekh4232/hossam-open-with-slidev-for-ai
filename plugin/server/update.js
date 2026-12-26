@@ -15,8 +15,12 @@ function begin() {
   try { state.addSession(RUNTIME) } catch { /* 기록하지 못해도 서버는 씀 */ }
   const script = path.join(state.APP, 'installer', 'update.js')
   if (!ON || !state.due(state.readState()) || !fs.existsSync(script)) return
-  // detached: 이 대화가 먼저 끝나도 업데이트를 마치게
-  spawn(process.execPath, [script], { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => {}).unref()
+  // 이 대화가 먼저 닫혀도 업데이트를 마치게 함. Orca 는 대화를 닫을 때 부모 관계와 환경 변수 표식(ORCA_PROVIDER_TREE)으로 하위 프로세스를 찾아 끝냄
+  // 곧바로 끝나는 프로세스를 거쳐 부모 관계를 끊고 표식도 뺌. 하나만 하면 함께 끝남
+  const { ORCA_PROVIDER_TREE, ...rest } = process.env
+  const options = { stdio: 'ignore', detached: true, windowsHide: true }
+  const relay = `require('child_process').spawn(process.execPath, [process.argv[1]], ${JSON.stringify(options)}).unref()`
+  spawn(process.execPath, ['-e', relay, script], { ...options, env: rest }).on('error', () => {}).unref()
 }
 function end() { try { state.removeSession() } catch { /* 다음 설치 때 지워짐 */ } }
 

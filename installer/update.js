@@ -8,7 +8,7 @@ const { APP, ROOT, due, lock, newer, readJson, readState, unlock, versionOf, wri
 const REPO = 'leekh4232/hossam-open-with-slidev-for-ai'
 const WIN = process.platform === 'win32'
 const LOG = path.join(ROOT, 'update.log')
-const MAX_TRIES = 3   // 버전 하나를 하루 간격으로 시도하는 횟수. 시도마다 수백 MB 를 받음
+const MAX_TRIES = 3   // 버전 하나의 설치가 실패해도 되는 횟수. 하루 간격이며 시도마다 수백 MB 를 받음
 const GIVE_UP = '자동으로는 더 시도하지 않으니 설치 명령을 다시 실행하세요.'
 
 const get = (url, options) => fetch(url, { signal: AbortSignal.timeout(30000), ...options })
@@ -57,22 +57,22 @@ async function update() {
   if (!version || !newer(version, from)) return
 
   const failed = `${version} 업데이트를 설치하지 못했습니다. ${from} 버전은 그대로 쓸 수 있습니다.`
-  const tries = state.trying === version ? state.tries + 1 : 1
-  if (tries > MAX_TRIES) {
-    // 마지막 시도가 중간에 죽었으면 그만둔다는 말을 아직 하지 못했음
-    if (!(state.message || '').endsWith(GIVE_UP)) finish('failed', version, `${failed} ${GIVE_UP}`)
-    return
-  }
-  save({ trying: version, tries })
+  // tries: 실패한 횟수. cuts: 결과를 적지 못하고 끊긴 횟수. 끊긴 것은 새 버전의 결함이 아니므로 그만두지 않고, 이어지면 알리기만 함
+  const { tries, cuts = 0 } = state.trying === version ? state : { tries: 0 }
+  if (tries >= MAX_TRIES) return
+  if (cuts === MAX_TRIES) finish('failed', version, `${version} 업데이트가 ${cuts}번 중간에 끊겼습니다. ${from} 버전은 그대로 쓸 수 있습니다. 하루에 한 번 계속 시도하며, 설치 명령을 실행하면 바로 업데이트됩니다.`)
+  save({ trying: version, tries, cuts: cuts + 1 })
   let output = '', reason = ''
   try { output = await runInstaller(version) } catch (e) { reason = e.message }
+  save({ cuts: 0 })
   // 설치 스크립트의 종료 코드는 윈도우에서 믿을 수 없어 설치된 버전으로 판단함
   if (versionOf(APP) === version) {
     const notes = (output.split('[5/5]')[1] || '').split(/\r?\n/).filter(l => l.startsWith('- ')).map(l => ` ${l.slice(2)}`)
     finish('updated', version, `${version} 버전으로 업데이트했습니다. 이미 열려 있던 대화는 새로 열면 새 버전을 씁니다.${notes.join('')}`)
   } else {
     reason ||= (/끝내지 못했습니다: (.+)/.exec(output) || [])[1] || `자세한 내용은 ${LOG} 에 있습니다.`
-    finish('failed', version, `${failed} ${reason.trim()} ${tries < MAX_TRIES ? '하루 뒤에 다시 시도합니다.' : GIVE_UP}`)
+    save({ tries: tries + 1 })
+    finish('failed', version, `${failed} ${reason.trim()} ${tries + 1 < MAX_TRIES ? '하루 뒤에 다시 시도합니다.' : GIVE_UP}`)
   }
 }
 

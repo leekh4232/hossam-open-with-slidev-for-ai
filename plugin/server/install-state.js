@@ -1,6 +1,6 @@
 // 전용 폴더(~/.slidev-for-ai)의 잠금과 기록. MCP 서버(update.js)와 설치 프로그램(installer/)이 함께 씀
 //   install.lock    설치 · 업데이트 · 제거를 하나만 돌게 하는 잠금. 내용은 주인의 pid
-//   update.json     { checkedAt, trying, tries, status, version, at, message }. 잠금을 가진 update.js(installer)만 씀
+//   update.json     { checkedAt, trying, tries, cuts, status, version, at, message }. 잠금을 가진 update.js(installer)만 씀
 //   sessions/       떠 있는 MCP 서버마다 <pid>.json. 그 서버가 쓰는 Slidev 와 Node.js 를 설치 프로그램이 지우지 않게 함
 // 업데이트할 때는 이전 버전의 update.js 가 새 버전의 setup.js 를 부르므로, 파일 이름과 모양을 바꾸면 이전 버전과 맞지 않게 됨
 const path = require('path')
