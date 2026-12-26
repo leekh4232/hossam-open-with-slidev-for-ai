@@ -86,6 +86,7 @@ param([string]$Mode = 'install')
       }
       if (-not (Test-Node $node $source "$tmp\node.json")) { throw '전용 Node.js 를 실행하지 못했습니다. Windows 10 이상이 필요합니다.' }
     }
+    $ErrorActionPreference = 'Continue'   # 출력을 파일로 돌리거나 PowerShell ISE 에서 실행하면 npm 의 안내(stderr)가 오류로 바뀌어 여기서 끊김
     & $node (Join-Path $source 'installer\setup.js') install "$tmp\node.json"
   } catch {
     Write-Host "`n설치 프로그램을 끝내지 못했습니다: $($_.Exception.Message)" -ForegroundColor Red
