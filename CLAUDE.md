@@ -35,6 +35,7 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 - 시스템 Node.js, 전역 npm, PATH를 바꾸지 않고 관리자 권한을 쓰지 않음
 - 새 버전은 `releases/`와 `app.new`에 다 만든 뒤 `app` 이름만 바꿔 끼움. 그 전에 실패하면 이전 설치가 그대로 남음
 - 앱 설정은 사본을 만든 뒤 고치고, 이 프로그램의 항목만 넣고 뺌. 읽을 수 없는 설정 파일은 고치지 않음
+- 제거는 등록된 경로가 지금 제거하는 `app`일 때만 등록과 플러그인 사본을 지움. `HOME`이 달라도 `CLAUDE_CONFIG_DIR` · `CODEX_HOME`이 같으면 다른 설치본의 등록이 보이기 때문임
 - 다른 제품의 등록은 사용자가 동의할 때만 끊음. 물을 수 없는 실행에서는 알리기만 함
 - 윈도우의 전용 폴더도 사용자 폴더 바로 아래에 둠. AppData는 스토어(MSIX) 앱에서 다른 곳으로 이어질 수 있음
 
@@ -46,6 +47,8 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 - 끄면 확인도 하지 않음. 끈 사람은 GitHub에 접속하지 않기를 바랄 수 있고, 설정의 뜻이 하나여야 설명하기 쉬움
 - Claude는 로컬 마켓의 상대 경로 플러그인을 `plugins/cache`의 사본이 아니라 `app`에서 바로 읽어 다시 등록하지 않음([Plugin loading](https://code.claude.com/docs/en/plugins/loading)). 2026-12-24에 macOS에서 실행 중인 서버의 경로로도 확인함
 - Codex는 사본의 스킬과 매니페스트를 쓰므로 `plugin add`로 바꿈. 이 명령은 꺼 둔 플러그인을 다시 켜서([manager.rs](https://github.com/openai/codex/blob/main/codex-rs/core-plugins/src/manager.rs)) 켜져 있을 때만 부름
+- Orca는 대화와의 연결이 끊기면 부모 관계와 환경 변수 `ORCA_PROVIDER_TREE`로 하위 프로세스를 찾아 끝냄. 서버는 곧바로 끝나는 프로세스를 거치고 그 변수를 빼서 `update.js`를 띄움. 2026-12-26에 Orca의 `orca-provider-exec`로 둘 중 하나만 하면 함께 끝나는 것을 확인함
+- `update.json`의 `tries`는 설치 실패, `cuts`는 이어서 끊긴 횟수임. 끊긴 것은 새 버전의 결함이 아니므로 그만두는 근거로 쓰지 않음
 - Windows의 Codex는 서버를 Job Object에 넣어 대화가 끝나면 업데이트도 함께 끝날 수 있음. 이때 이전 버전이 남고 하루 뒤에 다시 시도함
 - 받은 파일은 HTTPS와 GitHub 계정만 믿음. 릴리스에 서명이나 해시가 없어 태그를 옮기면 옮긴 코드가 설치됨. 이미 공개한 태그를 옮기지 않음
 
@@ -108,11 +111,12 @@ Claude 데스크톱(Code 탭), ChatGPT 데스크톱(Codex), Claude Code, Codex�
 
 ## 시험
 
-모든 시험은 주인의 승인을 받은 뒤 가장 작은 범위로 1번 함. 사용자 설정을 건드리지 않게 `HOME`(윈도우는 `USERPROFILE`), `CLAUDE_CONFIG_DIR`, `CODEX_HOME`을 임시 폴더로 바꿔 실행함
+모든 시험은 주인의 승인을 받은 뒤 가장 작은 범위로 1번 함. 사용자 설정을 건드리지 않게 `HOME`(윈도우는 `USERPROFILE`), `CLAUDE_CONFIG_DIR`, `CODEX_HOME`을 임시 폴더로 바꾸고, 물려받은 변수가 새지 않게 `env -i`로 실행함
 
 - 병합 전 가지의 설치: 환경 변수 `SLIDEV_FOR_AI_REF`에 가지 이름을 넣고 그 가지의 `install.sh`를 실행함
 - 서버: 설치된 사본에서 `node --test ~/.slidev-for-ai/app/plugin/test/server.test.js`
 - 자동 업데이트: `node --test plugin/test/update.test.js`(macOS). 가짜 릴리스와 임시 사용자 폴더를 쓰며 인터넷에 연결하지 않음
+- 제거: `node --test plugin/test/uninstall.test.js`(macOS). 이 컴퓨터의 Claude와 Codex 실행 파일을 쓰지만 설정은 임시 폴더의 것임
 - 불편한 점 보내기: `node --test plugin/test/feedback.test.js`. 가짜 서버를 쓰며 GitHub에 연결하지 않음
 - 매니페스트와 패널: `claude plugin validate plugin`, `claude plugin test plugin`
 
