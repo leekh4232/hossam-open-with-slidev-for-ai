@@ -60,7 +60,8 @@ function linkFolders(dir, home = os.homedir()) {
  *  Returns the function that changes an argument of Slidev to that path. */
 function useAlias(deck, theme) {
   const pairs = [path.dirname(path.resolve(deck)), path.isAbsolute(theme || '') ? path.resolve(theme) : ''].flatMap(dir => {
-    try { return linkFolders(dir) } catch { return [] }   // no links on this disk: Vite prints its own warning about the folder name
+    // Real paths can be spelled differently: "C:" for the "c:" VS Code gives, or a folder that is a link itself
+    try { return linkFolders(dir).flatMap(([real, alias]) => [[real, alias], [fs.realpathSync.native(real), alias]]) } catch { return [] }   // no links on this disk: Vite prints its own warning about the folder name
   }).sort(([a], [b]) => b.length - a.length)
   const inside = (p, dir) => p === dir || p.startsWith(dir + path.sep)
   const swap = p => {

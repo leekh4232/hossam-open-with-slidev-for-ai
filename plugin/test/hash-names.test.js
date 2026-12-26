@@ -60,16 +60,22 @@ test('# 이 든 폴더의 덱이 바깥 폴더의 파일을 부르면 읽고, �
   assert.strictEqual(fs.readFileSync(common, 'utf8'), '둘')
 })
 
-test('Slidev 를 # 폴더의 바깥에서 실행해도(VS Code 의 작업 폴더) 덱을 찾음', t => {
+test('Slidev 를 # 폴더의 바깥에서 실행해도(VS Code 의 작업 폴더) 덱을 찾고, 실제 경로도 # 없는 경로로 답함', t => {
   const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'hash-names-')))
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }))
   fs.mkdirSync(path.join(tmp, '덱', 'C# 수업'), { recursive: true })
   fs.writeFileSync(path.join(tmp, '덱', 'C# 수업', 'a #1.md'), '# 글')
   fs.writeFileSync(path.join(tmp, 'slidev.mjs'), `import fs from 'node:fs'; import path from 'node:path'
-const file = path.resolve(process.argv[2]); console.log(JSON.stringify([path.basename(path.dirname(file)), fs.readFileSync(file, 'utf8')]))`)
-  const { stdout, stderr } = spawnSync(process.execPath, ['-r', require.resolve('../server/hash-fix.js'), path.join(tmp, 'slidev.mjs'), path.join('C# 수업', 'a #1.md'), '--port', '3030'],
-    { cwd: path.join(tmp, '덱'), encoding: 'utf8', env: { ...process.env, HOME: tmp, USERPROFILE: tmp } })
-  assert.strictEqual(stdout.trim(), JSON.stringify(['C＃ 수업', '# 글']), stderr)
+const file = path.resolve(process.argv[2]); console.log(JSON.stringify([file, fs.realpathSync.native(file)].map(f => path.basename(path.dirname(f))).concat(fs.readFileSync(file, 'utf8'))))`)
+  // 실제 경로와 글자가 다른 폴더: VS Code 는 드라이브를 소문자(c:)로 주고, macOS 의 /tmp 같은 폴더는 링크임
+  let cwd = path.join(tmp, '덱')
+  if (process.platform === 'win32') cwd = cwd[0].toLowerCase() + cwd.slice(1)
+  else { fs.symlinkSync(cwd, path.join(tmp, '링크')); cwd = path.join(tmp, '링크') }
+  for (const folder of ['', cwd]) {
+    const { stdout, stderr } = spawnSync(process.execPath, ['-r', require.resolve('../server/hash-fix.js'), path.join(tmp, 'slidev.mjs'), path.join(folder, 'C# 수업', 'a #1.md'), '--port', '3030'],
+      { cwd, encoding: 'utf8', env: { ...process.env, HOME: tmp, USERPROFILE: tmp } })
+    assert.strictEqual(stdout.trim(), JSON.stringify(['C＃ 수업', 'C＃ 수업', '# 글']), stderr)
+  }
 })
 
 test('슬라이드 id 는 파일 이름만 바꾸고 폴더는 그대로 둠', () => {
